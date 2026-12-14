@@ -1,0 +1,42 @@
+{
+  "parity": {
+    "batch_checked": 32,
+    "mean_max_abs_diff": 3.5762786865234375e-07,
+    "mean_avg_abs_diff": 3.894082212241301e-08,
+    "std_max_abs_diff": 3.417953848838806e-07,
+    "std_avg_abs_diff": 3.375963331109233e-08,
+    "parity_passed_1e4": true
+  },
+  "latency_cpu": {
+    "environment": {
+      "os": "Windows-11-10.0.26320-SP0",
+      "cpu_count": 16,
+      "ort_intra_threads": 4,
+      "ort_version": "1.32.0",
+      "warmup_runs": 10,
+      "bench_runs": 50
+    },
+    "pytorch_cpu_b1": {
+      "mean_ms": 26.729,
+      "p50_ms": 22.21,
+      "p95_ms": 48.975
+    },
+    "onnx_cpu_b1": {
+      "mean_ms": 11.722,
+      "p50_ms": 11.441,
+      "p95_ms": 15.505
+    },
+    "onnx_cpu_b16_total": {
+      "mean_ms": 128.708,
+      "p50_ms": 126.401,
+      "p95_ms": 148.377
+    },
+    "onnx_cpu_b16_per_item_ms": 8.044,
+    "scipy_spsolve_b1": {
+      "mean_ms": 10.935,
+      "p50_ms": 10.501,
+      "p95_ms": 14.016
+    }
+  },
+  "onnx_size_mb": 5.694
+}

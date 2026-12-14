@@ -34,3 +34,26 @@ Chronological log of verified environment checks, commands executed, and measure
 - `test_far_ood`: 200 Far-OOD samples, contrast `[10.46, 276.72]` (median `30.67`), max solver residual `3.03e-11`, sha256 `7e4e49d4263afb61...`
 - Split disjointness verified (`0` overlapping sample IDs or `(K, f)` fields).
 - Unit tests (`tests/unit/`): `9 passed in 10.43s`.
+
+---
+
+## 3. Milestone 2 — 3-Seed U-Net Ensemble Training & ONNX Export (`scripts/train_surrogate.py`)
+
+### Training on NVIDIA GeForce RTX 3050 Ti Laptop GPU (4.0 GB VRAM, `batch_size=32`, 60 epochs/member)
+- **Member 0** (best @ epoch 59): `val_rel_l2 = 0.0460`
+- **Member 1** (best @ epoch 60): `val_rel_l2 = 0.0446`
+- **Member 2** (best @ epoch 58): `val_rel_l2 = 0.0400`
+- **3-Member Ensemble (`val` split):** `mean_rel_l2 = 0.0377`, `median_rel_l2 = 0.0312`
+- **Total wall-clock training time:** `215.62 s`
+
+### ONNX Runtime Export (`surroguard_ensemble.onnx`, `5.694 MB`, opset 17)
+- **FP32 Parity vs PyTorch (32 `val` samples):**
+  - `mean_max_abs_diff = 3.576e-07`, `mean_avg_abs_diff = 3.894e-08`
+  - `std_max_abs_diff = 3.418e-07`, `std_avg_abs_diff = 3.376e-08`
+  - Parity `< 1e-4`: **PASSED**
+- **CPU Latency (`ort_intra_threads=4`, `warmup=10`, `runs=50`):**
+  - PyTorch CPU (`b=1`): `26.729 ms` mean (`p50=22.210 ms`, `p95=48.975 ms`)
+  - ONNX Runtime CPU (`b=1`): `11.722 ms` mean (`p50=11.441 ms`, `p95=15.505 ms`)
+  - ONNX Runtime CPU (`b=16`): `128.708 ms` total (`8.044 ms/item`)
+  - SciPy `spsolve` (`b=1`, $64 \times 64$): `10.935 ms` mean (`p50=10.501 ms`, `p95=14.016 ms`)
+  - *Observation:* On CPU at $64 \times 64$ (4,096 DOFs), single-sample 3-model ensemble ONNX latency (~11.7 ms) is roughly at parity with SuperLU sparse `spsolve` (~10.9 ms), while batched ONNX (`8.04 ms/item`) pulls ahead and solver cost grows super-linearly at $128 \times 128$ (`90.34 ms` in MMS check).
