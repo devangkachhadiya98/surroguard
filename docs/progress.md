@@ -57,3 +57,15 @@ Chronological log of verified environment checks, commands executed, and measure
   - ONNX Runtime CPU (`b=16`): `128.708 ms` total (`8.044 ms/item`)
   - SciPy `spsolve` (`b=1`, $64 \times 64$): `10.935 ms` mean (`p50=10.501 ms`, `p95=14.016 ms`)
   - *Observation:* On CPU at $64 \times 64$ (4,096 DOFs), single-sample 3-model ensemble ONNX latency (~11.7 ms) is roughly at parity with SuperLU sparse `spsolve` (~10.9 ms), while batched ONNX (`8.04 ms/item`) pulls ahead and solver cost grows super-linearly at $128 \times 128$ (`90.34 ms` in MMS check).
+
+---
+
+## 4. Milestone 3 — Risk Proxy, Split Conformal Gate & Hybrid Router (`scripts/calibrate_gate.py`)
+
+- **Anti-leakage check:** Verified `train` (1,200), `val` (250), and `cal` (300) sample IDs are strictly disjoint.
+- **ONNX evaluation on `val` & `cal`:** `val_rel_l2_mean = 0.03767`, `cal_rel_l2_mean = 0.03758`.
+- **Calibrated Split Conformal Quantiles ($\alpha = 0.05$, $n_{\text{cal}} = 300$):**
+  - `surroguard`: `2.1888`
+  - `residual_only`: `2.5431`
+  - `uq_only`: `2.6042`
+- **Unit tests (`tests/unit/test_conformal_gate.py`, `tests/unit/test_router_leakage.py`):** `5 passed in 1.63s`.
