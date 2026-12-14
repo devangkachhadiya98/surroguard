@@ -83,3 +83,22 @@ Chronological log of verified environment checks, commands executed, and measure
   - `GET /api/v1/ood-queue?status=PENDING` -> `total=2`
   - `GET /metrics` -> Prometheus `surroguard_requests_total` present
 - **Streamlit Dashboard (`dashboard/app.py`):** `py_compile` passed; zero direct ML/physics imports verified by AST test.
+
+---
+
+## 6. Milestone 5 — 6-Policy Ablation Benchmark & Figures (`scripts/run_benchmarks.py`)
+
+### Key Measured Highlights ($\varepsilon_{\text{tol}} = 0.05, \alpha = 0.05$, CPU `ort_intra_threads=4`)
+- **ID (`test_id`, 300 samples, surrogate mean rel $L_2 = 0.0384$):**
+  - `surrogate_only`: `18.00%` SLA violation, `0.0%` fallback, `1.18x` speedup (`11.35 ms` p50)
+  - `surroguard`: **`0.33%` SLA violation**, `92.7%` empirical conformal coverage, `93.3%` fallback, `0.53x` (`25.27 ms` p50)
+  - At $\varepsilon_{\text{tol}} = 0.10$ on ID: `surroguard` achieves **`3.00%` SLA violation** with **`8.33%` fallback** (`0.967x`, `12.99 ms` p50) vs `uq_only` requiring `16.33%` fallback (`2x` more fallbacks) for the same `3.00%` SLA violation.
+- **Near-OOD (`test_near_ood`, 200 samples, surrogate mean rel $L_2 = 0.2824$):**
+  - `surrogate_only`: `100.00%` SLA violation; `surroguard`: **`0.00%` SLA violation** (`100.0%` fallback; empirical coverage drops to `5.5%` under shift).
+- **Far-OOD (`test_far_ood`, 200 samples, surrogate mean rel $L_2 = 0.6700$):**
+  - `surrogate_only`: `100.00%` SLA violation
+  - `residual_only`: **`43.50%` SLA violation** (`56.5%` fallback — high-contrast discontinuous inclusions break residual-only gating!)
+  - `surroguard`: **`0.00%` SLA violation** (`100.0%` fallback, catching all Far-OOD failures via combined UQ + contrast + residual).
+- **Residual vs Error Correlation:** Overall Spearman $\rho = 0.8189$ (Pearson $\log r = 0.8362$); within-regime: ID $\rho = -0.0101$, Near-OOD $\rho = 0.3306$, Far-OOD $\rho = -0.0667$.
+- **E2E Router Sequential Cross-Check (50 samples):** ID `e2e_speedup = 0.378x` (`92.0%` fallback); Far-OOD `e2e_speedup = 0.424x` (`100.0%` fallback).
+- **Artifacts Generated:** `reports/benchmarks_v01.json`, `reports/benchmarks_v01.csv`, and 5 PNG plots in `reports/figures/`.
