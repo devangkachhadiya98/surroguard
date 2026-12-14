@@ -49,10 +49,16 @@ def generate_all_plots(
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.6), sharey=True)
     for ax, (reg, reg_title) in zip(
         axes,
-        [("id", "In-Distribution (test_id)"), ("near_ood", "Near-OOD (test_near_ood)"), ("far_ood", "Far-OOD (test_far_ood)")],
+        [
+            ("id", "In-Distribution (test_id)"),
+            ("near_ood", "Near-OOD (test_near_ood)"),
+            ("far_ood", "Far-OOD (test_far_ood)"),
+        ],
         strict=True,
     ):
-        sub = [r for r in rows if r["regime"] == reg and abs(r["tolerance_eps"] - tol_target) < 1e-9]
+        sub = [
+            r for r in rows if r["regime"] == reg and abs(r["tolerance_eps"] - tol_target) < 1e-9
+        ]
         for pol, (label, color, marker, size) in POLICY_STYLES.items():
             pts = [r for r in sub if r["policy"] == pol]
             if not pts:
@@ -74,7 +80,9 @@ def generate_all_plots(
         ax.axhline(5.0, color="#6b7280", linestyle="--", linewidth=1.0, alpha=0.8)
     axes[0].set_ylabel("SLA Violation Rate (%) [err > 0.05]")
     fig.legend(loc="upper center", bbox_to_anchor=(0.5, 1.06), ncol=3, frameon=True)
-    fig.suptitle("Policy Pareto Trade-off: Accuracy Safety vs Speedup (ε_tol = 0.05, α = 0.05)", y=1.13)
+    fig.suptitle(
+        "Policy Pareto Trade-off: Accuracy Safety vs Speedup (ε_tol = 0.05, α = 0.05)", y=1.13
+    )
     fig.tight_layout()
     p1 = fig_dir / "pareto_sla_vs_speedup.png"
     fig.savefig(p1, bbox_inches="tight")
@@ -130,7 +138,9 @@ def generate_all_plots(
 
     # 3. Empirical Conformal Coverage across Regimes
     sg_rows = [
-        r for r in rows if r["policy"] == "surroguard" and abs(r["tolerance_eps"] - tol_target) < 1e-9
+        r
+        for r in rows
+        if r["policy"] == "surroguard" and abs(r["tolerance_eps"] - tol_target) < 1e-9
     ]
     if sg_rows:
         fig, ax = plt.subplots(figsize=(7.2, 4.2))
@@ -141,7 +151,9 @@ def generate_all_plots(
         w = 0.36
         ax.bar(x - w / 2, covs, width=w, label="Empirical Coverage (%)", color="#16a34a")
         ax.bar(x + w / 2, fbs, width=w, label="Fallback Rate (%)", color="#2563eb")
-        ax.axhline(95.0, color="#dc2626", linestyle="--", linewidth=1.3, label="Nominal 1 - α = 95%")
+        ax.axhline(
+            95.0, color="#dc2626", linestyle="--", linewidth=1.3, label="Nominal 1 - α = 95%"
+        )
         ax.set_xticks(x)
         ax.set_xticklabels(["ID", "Near-OOD", "Far-OOD"])
         ax.set_ylim(0, 108)
@@ -165,11 +177,16 @@ def generate_all_plots(
         for m in th["members"]:
             epochs = [e["epoch"] for e in m["history"]]
             val_rel = [e["val_rel_l2"] for e in m["history"]]
-            ax.plot(epochs, val_rel, label=f"Member {m['member_idx']} (best={m['best_val_rel_l2']:.4f})")
+            ax.plot(
+                epochs,
+                val_rel,
+                label=f"Member {m['member_idx']} (best={m['best_val_rel_l2']:.4f})",
+            )
         ax.set_xlabel("Epoch")
         ax.set_ylabel("Validation Relative L2 Error")
+        ens_mean = th["ensemble_val_rel_l2_mean"]
         ax.set_title(
-            f"3-Seed U-Net Ensemble Learning Curves (Ens Val Rel L2 = {th['ensemble_val_rel_l2_mean']:.4f})"
+            f"3-Seed U-Net Ensemble Learning Curves (Ens Val Rel L2 = {ens_mean:.4f})"
         )
         ax.legend()
         fig.tight_layout()

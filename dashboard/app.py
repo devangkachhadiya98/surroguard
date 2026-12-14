@@ -86,9 +86,19 @@ with tab_live:
             index=0,
         )
         tolerance_eps = st.slider(
-            "Engineering Error Tolerance (ε_tol)", min_value=0.005, max_value=0.25, value=0.05, step=0.005
+            "Engineering Error Tolerance (ε_tol)",
+            min_value=0.005,
+            max_value=0.25,
+            value=0.05,
+            step=0.005,
         )
-        alpha = st.slider("Conformal Miscoverage (α)", min_value=0.01, max_value=0.20, value=0.05, step=0.01)
+        alpha = st.slider(
+            "Conformal Miscoverage (α)",
+            min_value=0.01,
+            max_value=0.20,
+            value=0.05,
+            step=0.01,
+        )
 
         with st.expander("Conductivity & OOD Shift Overrides", expanded=(regime == "custom")):
             use_overrides = st.checkbox("Apply custom field overrides", value=(regime == "custom"))
@@ -140,13 +150,21 @@ with tab_live:
                 st.warning(f"ROUTE: FALLBACK_PATH (Exact SciPy Solver Executed) — {pred['reason']}")
 
             m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Conformal Bound Û", f"{pred['conformal_bound']:.4f}", f"tol={pred['tolerance_eps']:.3f}")
+            m1.metric(
+                "Conformal Bound Û",
+                f"{pred['conformal_bound']:.4f}",
+                f"tol={pred['tolerance_eps']:.3f}",
+            )
             res_val = pred["pde_residual"]
             m2.metric("PDE Residual r_pde", f"{res_val:.4e}" if res_val is not None else "N/A")
             uq_val = pred["uq_mean"]
             m3.metric("Ensemble UQ Mean", f"{uq_val:.4e}" if uq_val is not None else "N/A")
             lat = pred["latency"]
-            m4.metric("Total Latency", f"{lat['total_ms']:.2f} ms", f"surr={lat['surrogate_ms']:.2f}ms | solv={lat['solver_ms']:.2f}ms")
+            m4.metric(
+                "Total Latency",
+                f"{lat['total_ms']:.2f} ms",
+                f"surr={lat['surrogate_ms']:.2f}ms | solv={lat['solver_ms']:.2f}ms",
+            )
 
             # Conformal bound vs tolerance gauge bar
             fig_bar = go.Figure()
@@ -180,17 +198,34 @@ with tab_live:
                 served = np.asarray(fields["served_field"], dtype=np.float64)
 
                 f_cols[0].plotly_chart(
-                    px.imshow(log_k, origin="lower", color_continuous_scale="Viridis", title="log10 Conductivity K(x,y)"),
+                    px.imshow(
+                        log_k,
+                        origin="lower",
+                        color_continuous_scale="Viridis",
+                        title="log10 Conductivity K(x,y)",
+                    ),
                     use_container_width=True,
                 )
                 f_cols[1].plotly_chart(
-                    px.imshow(served, origin="lower", color_continuous_scale="RdBu_r", title=f"Served Field u ({route})"),
+                    px.imshow(
+                        served,
+                        origin="lower",
+                        color_continuous_scale="RdBu_r",
+                        title=f"Served Field u ({route})",
+                    ),
                     use_container_width=True,
                 )
                 if fields.get("residual_map") is not None:
-                    res_map = np.log10(np.asarray(fields["residual_map"], dtype=np.float64) + 1e-10)
+                    res_map = np.log10(
+                        np.asarray(fields["residual_map"], dtype=np.float64) + 1e-10
+                    )
                     f_cols[2].plotly_chart(
-                        px.imshow(res_map, origin="lower", color_continuous_scale="Magma", title="Surrogate log10 |Aû - b|"),
+                        px.imshow(
+                            res_map,
+                            origin="lower",
+                            color_continuous_scale="Magma",
+                            title="Surrogate log10 |Aû - b|",
+                        ),
                         use_container_width=True,
                     )
 
@@ -204,8 +239,11 @@ with tab_bench:
             rows = bench.get("policy_results", [])
             df = pd.DataFrame(rows)
             if not df.empty:
+                unique_tols = sorted(df["tolerance_eps"].unique())
                 tol_sel = st.selectbox(
-                    "Filter Tolerance ε_tol", sorted(df["tolerance_eps"].unique()), index=1 if len(df["tolerance_eps"].unique()) > 1 else 0
+                    "Filter Tolerance ε_tol",
+                    unique_tols,
+                    index=1 if len(unique_tols) > 1 else 0,
                 )
                 df_tol = df[df["tolerance_eps"] == tol_sel]
 
@@ -270,7 +308,9 @@ with tab_audit:
 
     with col_b:
         st.markdown("#### OOD Fallback Queue")
-        status_filter = st.selectbox("Filter Queue Status", ["ALL", "PENDING", "CONSUMED", "ARCHIVED"])
+        status_filter = st.selectbox(
+            "Filter Queue Status", ["ALL", "PENDING", "CONSUMED", "ARCHIVED"]
+        )
         params = {"limit": 50}
         if status_filter != "ALL":
             params["status"] = status_filter

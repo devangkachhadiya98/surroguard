@@ -1,4 +1,4 @@
-"""Integration tests for ONNX parity, FastAPI endpoints, SQLite OOD queue, and Dashboard isolation."""
+"""Integration tests for ONNX parity, FastAPI, SQLite OOD queue, and Dashboard isolation."""
 
 from __future__ import annotations
 

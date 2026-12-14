@@ -104,7 +104,7 @@ def test_fast_path_never_invokes_solver_and_fallback_inserts_ood(tmp_path: Path)
     assert spy_fast.calls == 0
     assert repo.count_ood_queue(OODStatus.PENDING) == 0
 
-    # Low tolerance -> FALLBACK_PATH, solver spy invoked once, exact field returned, 1 PENDING OOD row
+    # Low tolerance -> FALLBACK_PATH, solver invoked once, exact field returned, 1 PENDING OOD row
     spy_slow = _SpySolver()
     router_slow = HybridRouter(
         problem=problem,

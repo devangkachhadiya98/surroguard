@@ -11,7 +11,10 @@ from surroguard.physics.darcy_heat_2d import run_mms_verification
 def main() -> int:
     result = run_mms_verification((32, 64, 128))
     print("=== DarcyHeat2D MMS Verification ===")
-    print(f"{'Grid':>6} | {'h':>10} | {'L2 Err':>12} | {'Rel L2':>12} | {'Order':>7} | {'Res':>10} | {'ms':>8}")
+    print(
+        f"{'Grid':>6} | {'h':>10} | {'L2 Err':>12} | {'Rel L2':>12} | "
+        f"{'Order':>7} | {'Res':>10} | {'ms':>8}"
+    )
     print("-" * 78)
     for rec in result["records"]:
         order_str = f"{rec['convergence_order']:.4f}" if "convergence_order" in rec else "   -   "

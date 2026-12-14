@@ -30,7 +30,11 @@ def _select_device_and_batch(requested_batch: int) -> tuple[torch.device, int, d
         }
         return torch.device("cuda:0"), batch, info
     batch = min(requested_batch, 16)
-    return torch.device("cpu"), batch, {"device": "cpu", "gpu_name": None, "vram_gb": 0.0, "batch_size": batch}
+    return (
+        torch.device("cpu"),
+        batch,
+        {"device": "cpu", "gpu_name": None, "vram_gb": 0.0, "batch_size": batch},
+    )
 
 
 def _relative_l2_batch(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:

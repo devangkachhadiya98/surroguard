@@ -20,7 +20,10 @@ def main() -> int:
 
     mms = run_mms_verification((32, 64, 128))
     if not mms["passed"]:
-        print("ERROR: MMS solver verification failed; aborting dataset generation.", file=sys.stderr)
+        print(
+            "ERROR: MMS solver verification failed; aborting dataset generation.",
+            file=sys.stderr,
+        )
         return 1
     print(f"MMS verification passed (orders={[round(o, 4) for o in mms['orders']]}).")
 

@@ -102,3 +102,16 @@ Chronological log of verified environment checks, commands executed, and measure
 - **Residual vs Error Correlation:** Overall Spearman $\rho = 0.8189$ (Pearson $\log r = 0.8362$); within-regime: ID $\rho = -0.0101$, Near-OOD $\rho = 0.3306$, Far-OOD $\rho = -0.0667$.
 - **E2E Router Sequential Cross-Check (50 samples):** ID `e2e_speedup = 0.378x` (`92.0%` fallback); Far-OOD `e2e_speedup = 0.424x` (`100.0%` fallback).
 - **Artifacts Generated:** `reports/benchmarks_v01.json`, `reports/benchmarks_v01.csv`, and 5 PNG plots in `reports/figures/`.
+
+---
+
+## 7. Milestone 6 — Docker, CI, Documentation & Final Verification Gate
+
+- **Infrastructure & CI Added:** `Dockerfile`, `compose.yaml`, `.github/workflows/ci.yml`, `LICENSE` (MIT).
+  - YAML syntax verified for `compose.yaml` and `.github/workflows/ci.yml`.
+  - *Honest Environment Note:* Docker Desktop is not installed on this Windows host, so `docker compose up --build` was not executed locally.
+- **Documentation Completed:** `README.md`, `docs/architecture.md`, `docs/model_card.md`, `docs/prior_art.md`, `docs/results.md`.
+- **Final Post-Edit Verification:**
+  - `.venv\Scripts\ruff.exe check .`: **All checks passed!** (0 errors)
+  - `.venv\Scripts\pytest.exe -v`: **13 passed in 9.48s** (9 unit tests + 4 integration tests)
+  - `.venv\Scripts\python.exe scripts\verify_solver.py`: **PASSED** (orders `2.0007` and `2.0002`, residuals $\le 5.29 \times 10^{-13}$)

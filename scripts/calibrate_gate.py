@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from pathlib import Path
 
 import numpy as np
 
@@ -36,7 +35,9 @@ def _evaluate_split_for_gate(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Fit risk proxy and calibrate split conformal gate.")
+    parser = argparse.ArgumentParser(
+        description="Fit risk proxy and calibrate split conformal gate."
+    )
     parser.add_argument("--config", type=str, default=None, help="Path to TOML config.")
     args = parser.parse_args()
 

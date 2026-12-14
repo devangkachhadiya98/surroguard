@@ -6,7 +6,9 @@ from collections.abc import Callable
 
 from surroguard.core.protocols import PhysicsProblem, ReferenceSolver
 
-_PROBLEM_REGISTRY: dict[str, tuple[Callable[..., PhysicsProblem], Callable[..., ReferenceSolver]]] = {}
+_PROBLEM_REGISTRY: dict[
+    str, tuple[Callable[..., PhysicsProblem], Callable[..., ReferenceSolver]]
+] = {}
 
 
 def register_problem(

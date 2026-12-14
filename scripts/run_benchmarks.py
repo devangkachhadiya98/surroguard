@@ -23,13 +23,21 @@ def main() -> int:
 
     print("=== Ablation Benchmark Complete (tol=0.05) ===")
     tol05 = [r for r in payload["policy_results"] if abs(r["tolerance_eps"] - 0.05) < 1e-9]
-    print(f"{'Regime':<10} | {'Policy':<16} | {'SLA Vio%':>8} | {'Cov%':>7} | {'FB%':>7} | {'Speedup':>8} | {'p50 ms':>8}")
+    print(
+        f"{'Regime':<10} | {'Policy':<16} | {'SLA Vio%':>8} | {'Cov%':>7} | "
+        f"{'FB%':>7} | {'Speedup':>8} | {'p50 ms':>8}"
+    )
     print("-" * 80)
     for r in tol05:
-        cov = f"{r['empirical_coverage']*100:.1f}%" if r["empirical_coverage"] is not None else "  -   "
+        cov = (
+            f"{r['empirical_coverage']*100:.1f}%"
+            if r["empirical_coverage"] is not None
+            else "  -   "
+        )
         print(
             f"{r['regime']:<10} | {r['policy']:<16} | {r['sla_violation_rate']*100:>7.2f}% | "
-            f"{cov:>7} | {r['fallback_rate']*100:>6.1f}% | {r['effective_speedup']:>7.2f}x | {r['p50_ms']:>8.3f}"
+            f"{cov:>7} | {r['fallback_rate']*100:>6.1f}% | "
+            f"{r['effective_speedup']:>7.2f}x | {r['p50_ms']:>8.3f}"
         )
     print("\nE2E Sequential Cross-Check:")
     print(json.dumps(payload["e2e_router_crosscheck"], indent=2))

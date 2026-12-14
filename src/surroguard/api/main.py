@@ -42,7 +42,9 @@ def create_app(
     grid_size = int(grid_size_override or cfg.experiment.grid_size)
 
     resolved_onnx = Path(
-        onnx_path or os.environ.get("SURROGUARD_ONNX_PATH") or (root / cfg.model.model_dir / "surroguard_ensemble.onnx")
+        onnx_path
+        or os.environ.get("SURROGUARD_ONNX_PATH")
+        or (root / cfg.model.model_dir / "surroguard_ensemble.onnx")
     )
     resolved_cal = Path(
         calibration_path
@@ -53,7 +55,9 @@ def create_app(
         db_path or os.environ.get("SURROGUARD_DB_PATH") or (root / cfg.service.db_path)
     )
     resolved_reports = Path(
-        reports_dir or os.environ.get("SURROGUARD_REPORTS_DIR") or (root / cfg.benchmark.reports_dir)
+        reports_dir
+        or os.environ.get("SURROGUARD_REPORTS_DIR")
+        or (root / cfg.benchmark.reports_dir)
     )
 
     @asynccontextmanager
@@ -135,7 +139,9 @@ def create_app(
                     "onnx_sha256": _sha256(resolved_onnx),
                     "calibration_alpha": gate.default_alpha,
                     "calibration_quantile": gate.get_quantile("surroguard", gate.default_alpha),
-                    "n_cal": int(gate.metadata.get("n_cal", len(gate.scores.get("surroguard", [])))),
+                    "n_cal": int(
+                        gate.metadata.get("n_cal", len(gate.scores.get("surroguard", [])))
+                    ),
                     "split_hashes": {
                         "train": gate.metadata.get("train_ids_sha256", ""),
                         "val": gate.metadata.get("val_ids_sha256", ""),
