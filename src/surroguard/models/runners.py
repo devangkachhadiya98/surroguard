@@ -7,11 +7,9 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
-import torch
 
 from surroguard.core.protocols import PhysicsProblem
 from surroguard.core.types import PhysicsInput, SurrogateResult
-from surroguard.models.export_onnx import load_pytorch_ensemble
 
 
 class PyTorchRunner:
@@ -24,6 +22,10 @@ class PyTorchRunner:
         model_version: str = "darcy-unet-ens3-v0.1",
         device: str = "cpu",
     ) -> None:
+        import torch
+
+        from surroguard.models.export_onnx import load_pytorch_ensemble
+
         self._problem = problem
         self._model_version = model_version
         self._device = torch.device(device)
@@ -42,6 +44,8 @@ class PyTorchRunner:
         return self.predict_batch([inputs])[0]
 
     def predict_batch(self, inputs_list: list[PhysicsInput]) -> list[SurrogateResult]:
+        import torch
+
         t0 = time.perf_counter()
         feats = np.stack([self._problem.build_features(inp) for inp in inputs_list], axis=0)
         x = torch.from_numpy(feats).to(self._device)

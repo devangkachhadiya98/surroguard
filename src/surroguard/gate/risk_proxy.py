@@ -6,8 +6,6 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from sklearn.linear_model import Ridge
-from sklearn.preprocessing import StandardScaler
 
 from surroguard.core.types import PhysicsInput, ResidualReport, SurrogateResult
 
@@ -50,6 +48,9 @@ class LogLinearRiskProxy:
 
     def fit(self, X_features: np.ndarray, rel_l2_errors: np.ndarray) -> LogLinearRiskProxy:
         """Fit StandardScaler + Ridge on validation (OOF) features and true val errors."""
+        from sklearn.linear_model import Ridge
+        from sklearn.preprocessing import StandardScaler
+
         X_sub = np.asarray(X_features, dtype=np.float64)[:, list(self.feature_indices)]
         y_log = np.log(np.asarray(rel_l2_errors, dtype=np.float64) + self.eps_0)
 

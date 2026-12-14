@@ -69,3 +69,17 @@ Chronological log of verified environment checks, commands executed, and measure
   - `residual_only`: `2.5431`
   - `uq_only`: `2.6042`
 - **Unit tests (`tests/unit/test_conformal_gate.py`, `tests/unit/test_router_leakage.py`):** `5 passed in 1.63s`.
+
+---
+
+## 5. Milestone 4 — FastAPI Service, SQLite OOD Queue, Prometheus & Streamlit Cockpit
+
+- **Windows DLL Load-Order Fix:** Diagnosed `0xC0000005` Access Violation when `scikit-learn` loaded before `onnxruntime` on Windows; moved `sklearn` imports inside `LogLinearRiskProxy.fit()`, lazy-loaded `torch` inside `PyTorchRunner`, and added `import onnxruntime` in `tests/conftest.py`.
+- **Integration Tests (`tests/integration/test_onnx_and_api.py`):** `4 passed in 7.23s` (covers HTTP 503 readiness on missing/corrupt ONNX, HTTP 422 shape/NaN/batch validation, `FAST_PATH` vs `FALLBACK_PATH` routing, SQLite `PENDING` OOD queue insertion, `/api/v1/requests/{id}` & `/api/v1/jobs/{id}`, `/metrics`, real ONNX artifact check, and AST isolation check on `dashboard/app.py`).
+- **Live Uvicorn Smoke Test (port 8011, temporary SQLite DB):**
+  - `/ready` -> HTTP 200 (`ready=true`, `darcy-unet-ens3-v0.1`)
+  - `POST /api/v1/predict` (ID `seed=42`, $\varepsilon_{\text{tol}}=0.05$) -> `FALLBACK_PATH`, `bound=0.0666`, `total_ms=30.108`
+  - `POST /api/v1/predict` (Far-OOD `seed=77`, $\varepsilon_{\text{tol}}=0.05$) -> `FALLBACK_PATH`, `bound=0.0967`, `total_ms=26.821`
+  - `GET /api/v1/ood-queue?status=PENDING` -> `total=2`
+  - `GET /metrics` -> Prometheus `surroguard_requests_total` present
+- **Streamlit Dashboard (`dashboard/app.py`):** `py_compile` passed; zero direct ML/physics imports verified by AST test.
