@@ -1,0 +1,42 @@
+[experiment]
+name = "darcy_pdebench_10k"
+seed = 20260101
+grid_size = 64
+
+[dataset]
+train = 6000
+val = 1000
+cal = 1000
+test_id = 1000
+test_near_ood = 500
+test_far_ood = 500
+data_dir = "artifacts/data_pdebench"
+
+[model]
+base_channels = 16
+ensemble_size = 3
+epochs = 60
+batch_size = 32
+lr = 0.0015
+weight_decay = 0.0001
+lambda_pde = 0.001
+lambda_rel_l2 = 0.25
+model_dir = "artifacts/models_pdebench"
+model_version = "darcy-pdebench-unet-ens3-v0.1"
+
+[gate]
+alpha = 0.05
+ridge_alpha = 1.0
+eps_0 = 1e-6
+default_tolerance_eps = 0.05
+
+[benchmark]
+tolerances = [0.02, 0.05, 0.10]
+warmup_runs = 10
+random_seeds = [11, 22, 33]
+reports_dir = "reports_pdebench"
+
+[service]
+db_path = "artifacts/surroguard_pdebench.db"
+max_batch_size = 32
+fallback_workers = 4
