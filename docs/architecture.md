@@ -7,7 +7,7 @@ flowchart LR
     Client["Client / Streamlit UI (HTTP)"] --> API["FastAPI Service (/api/v1/predict)"]
     API --> ONNX["OnnxRunner (3-Member U-Net Ensemble)"]
     ONNX -->|"mean_field, std_field (UQ)"| Res["PhysicsProblem.compute_residual (float64)"]
-    Res -->|"r_pde, r_bc, s_uq, contrast"| Gate["SplitConformalGate.evaluate (Zero-Label)"]
+    Res -->|"r_jac, r_pde, uq_rel, contrast"| Gate["Monotone SplitConformalGate.evaluate (Zero-Label)"]
     Gate -->|"U_bound <= eps_tol"| Fast["FAST_PATH: Return Surrogate Field"]
     Gate -->|"U_bound > eps_tol"| Disp["FallbackDispatcher -> DarcySparseSolver (spsolve)"]
     Disp --> Exact["FALLBACK_PATH: Return Exact Field"]

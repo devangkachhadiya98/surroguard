@@ -31,3 +31,7 @@
 ## 7. Local Docker Status
 - **Decision:** Author production-ready `Dockerfile`, `compose.yaml`, and `.github/workflows/ci.yml`, and verify Python/FastAPI/Streamlit/Pytest/Ruff locally.
 - **Note:** Docker Desktop and WSL are not installed on this Windows host, so `docker compose up --build` is not executed locally and is documented honestly as unexecuted locally in `docs/progress.md` and `README.md`.
+
+## 8. Monotone Risk Proxy & Hard Dirichlet BCs (v0.2.0)
+- **Decision:** Replace raw `r_pde`/`r_bc`/`uq_mean` with Jacobi-preconditioned `r_jac` and scale-normalized `uq_rel`, constrain `LogLinearRiskProxy` to `Ridge(positive=True)`, and enforce Dirichlet BCs directly inside `UNet2D.forward`.
+- **Rationale:** Unconstrained Ridge on unpreconditioned `r_pde` produced negative weights (`-0.0826`, `-0.1065`) in v0.1 because `r_pde` had near-zero correlation with ID error (`-0.0101`). Preconditioning by the matrix diagonal (`D^-1`) puts the residual in solution-space units (`r_jac` Spearman `0.9563` overall), and `positive=True` guarantees physical monotonicity under distribution shift.
