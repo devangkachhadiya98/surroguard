@@ -98,8 +98,11 @@ def generate_all_plots(
             pts = [s for s in scatter if s["regime"] == reg]
             if not pts:
                 continue
+            x_key = (
+                "preconditioned_residual" if "preconditioned_residual" in pts[0] else "pde_residual"
+            )
             ax1.scatter(
-                [p["pde_residual"] for p in pts],
+                [p[x_key] for p in pts],
                 [p["true_rel_l2"] for p in pts],
                 s=16,
                 alpha=0.55,
@@ -117,8 +120,8 @@ def generate_all_plots(
         ax1.set_xscale("log")
         ax1.set_yscale("log")
         rho = benchmark_payload["residual_error_correlation"]["overall"]["spearman_rho"]
-        ax1.set_title(f"Zero-Label PDE Residual vs True Rel L2 Error (Spearman ρ={rho:.3f})")
-        ax1.set_xlabel("Discrete PDE Residual r_pde")
+        ax1.set_title(f"Jacobi-Preconditioned Residual vs True Rel L2 Error (Spearman ρ={rho:.3f})")
+        ax1.set_xlabel("Dimensionless Preconditioned Residual r_jac")
         ax1.set_ylabel("True Relative L2 Error e(x)")
         ax1.legend()
 
@@ -156,13 +159,13 @@ def generate_all_plots(
         )
         ax.set_xticks(x)
         ax.set_xticklabels(["ID", "Near-OOD", "Far-OOD"])
-        ax.set_ylim(0, 108)
+        ax.set_ylim(0, 118)
         ax.set_ylabel("Percentage (%)")
-        ax.set_title("Conformal Coverage & Fallback Adaptation Under Distribution Shift")
+        ax.set_title("Conformal Coverage & Fallback Adaptation Under Distribution Shift", pad=28)
         for idx, (c, fb) in enumerate(zip(covs, fbs, strict=True)):
-            ax.text(idx - w / 2, c + 1.5, f"{c:.1f}%", ha="center", fontsize=9)
-            ax.text(idx + w / 2, fb + 1.5, f"{fb:.1f}%", ha="center", fontsize=9)
-        ax.legend()
+            ax.text(idx - w / 2, c + 1.8, f"{c:.1f}%", ha="center", fontsize=9)
+            ax.text(idx + w / 2, fb + 1.8, f"{fb:.1f}%", ha="center", fontsize=9)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=3, frameon=True)
         fig.tight_layout()
         p3 = fig_dir / "conformal_coverage_by_regime.png"
         fig.savefig(p3, bbox_inches="tight")
@@ -220,5 +223,59 @@ def generate_all_plots(
         fig.savefig(p5, bbox_inches="tight")
         plt.close(fig)
         saved.append(p5)
+
+    # 6. Multi-resolution Latency & Speedup Scaling
+    scaling = benchmark_payload.get("resolution_scaling", [])
+    if scaling:
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.4))
+        grids = [f"{r['grid_size']}x{r['grid_size']}" for r in scaling]
+        x_pos = np.arange(len(grids))
+        sol_ms = [r["scipy_spsolve_ms"] for r in scaling]
+        onnx_ms = [r["onnx_cpu_b1_ms"] for r in scaling]
+        gpu_ms = [r["pytorch_gpu_b1_ms"] for r in scaling]
+
+        ax1.plot(x_pos, sol_ms, marker="s", linewidth=2.0, color="#374151", label="SciPy spsolve")
+        ax1.plot(
+            x_pos, onnx_ms, marker="o", linewidth=2.0, color="#2563eb", label="ONNX Runtime (CPU)"
+        )
+        if all(v is not None for v in gpu_ms):
+            ax1.plot(
+                x_pos,
+                gpu_ms,
+                marker="^",
+                linewidth=2.0,
+                color="#16a34a",
+                label="PyTorch Ensemble (GPU)",
+            )
+        ax1.set_yscale("log")
+        ax1.set_xticks(x_pos)
+        ax1.set_xticklabels(grids)
+        ax1.set_xlabel("Grid Resolution")
+        ax1.set_ylabel("Mean Inference / Solve Latency (ms, log scale)")
+        ax1.set_title("Latency Scaling: Exact Sparse Solver vs Surrogate")
+        ax1.legend()
+
+        onnx_sp = [r["onnx_cpu_speedup"] for r in scaling]
+        gpu_sp = [r["pytorch_gpu_speedup"] for r in scaling]
+        w = 0.34
+        ax2.bar(x_pos - w / 2, onnx_sp, width=w, color="#2563eb", label="ONNX CPU vs spsolve")
+        if all(v is not None for v in gpu_sp):
+            ax2.bar(x_pos + w / 2, gpu_sp, width=w, color="#16a34a", label="PyTorch GPU vs spsolve")
+            for idx, v in enumerate(gpu_sp):
+                ax2.text(idx + w / 2, v + 0.5, f"{v:.1f}x", ha="center", fontsize=9)
+        for idx, v in enumerate(onnx_sp):
+            ax2.text(idx - w / 2, v + 0.5, f"{v:.1f}x", ha="center", fontsize=9)
+        ax2.axhline(1.0, color="#dc2626", linestyle="--", linewidth=1.2, label="Break-even (1.0x)")
+        ax2.set_xticks(x_pos)
+        ax2.set_xticklabels(grids)
+        ax2.set_xlabel("Grid Resolution")
+        ax2.set_ylabel("Speedup vs SciPy spsolve (x)")
+        ax2.set_title("Single-Sample Speedup Across Grid Resolutions")
+        ax2.legend()
+        fig.tight_layout()
+        p6 = fig_dir / "resolution_scaling.png"
+        fig.savefig(p6, bbox_inches="tight")
+        plt.close(fig)
+        saved.append(p6)
 
     return saved

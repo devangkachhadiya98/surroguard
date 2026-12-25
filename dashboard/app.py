@@ -274,14 +274,24 @@ with tab_bench:
                     diag = bench.get("residual_error_scatter", [])
                     if diag:
                         df_diag = pd.DataFrame(diag)
+                        x_col = (
+                            "preconditioned_residual"
+                            if "preconditioned_residual" in df_diag.columns
+                            else "pde_residual"
+                        )
+                        x_lbl = (
+                            "Preconditioned Residual r_jac"
+                            if x_col == "preconditioned_residual"
+                            else "PDE Residual r_pde"
+                        )
                         fig_sc = px.scatter(
                             df_diag,
-                            x="pde_residual",
+                            x=x_col,
                             y="true_rel_l2",
                             color="regime",
                             log_x=True,
                             log_y=True,
-                            title="PDE Residual vs True Relative L2 Error",
+                            title=f"{x_lbl} vs True Relative L2 Error",
                         )
                         st.plotly_chart(fig_sc, use_container_width=True)
 

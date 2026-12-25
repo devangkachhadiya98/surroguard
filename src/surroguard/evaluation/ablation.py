@@ -6,16 +6,19 @@ import csv
 import json
 import os
 import platform
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import onnxruntime as ort
+import torch
 
 from surroguard.core.config import SurroGuardConfig, resolve_repo_root
 from surroguard.core.types import RouteDecision
 from surroguard.data.dataset import DarcyDataset
+from surroguard.data.generator import sample_parametric_input
 from surroguard.evaluation.metrics import (
     empirical_coverage,
     relative_l2_error,
@@ -25,8 +28,108 @@ from surroguard.evaluation.metrics import (
 )
 from surroguard.gate.conformal import SplitConformalGate
 from surroguard.gate.router import HybridRouter, InProcessDispatcher
+from surroguard.models.export_onnx import export_ensemble_to_onnx, load_pytorch_ensemble
 from surroguard.models.runners import OnnxRunner
 from surroguard.physics.darcy_heat_2d import DarcyHeat2DProblem, DarcySparseSolver
+
+
+def _benchmark_resolution_scaling(
+    model_dir: Path,
+    id_fallback_rate_tol05: float,
+    grid_sizes: tuple[int, ...] = (64, 128, 256),
+    intra_threads: int = 4,
+) -> list[dict[str, Any]]:
+    """Measure real solver vs ONNX CPU vs PyTorch GPU latency across grid resolutions."""
+    ckpt_path = model_dir / "ensemble.pt"
+    if not ckpt_path.is_file():
+        return []
+
+    ensemble_cpu = load_pytorch_ensemble(ckpt_path).eval()
+    has_cuda = torch.cuda.is_available()
+    ensemble_gpu = load_pytorch_ensemble(ckpt_path).cuda().eval() if has_cuda else None
+    solver = DarcySparseSolver()
+    rng = np.random.default_rng(2026)
+
+    records: list[dict[str, Any]] = []
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        for n in grid_sizes:
+            warmup = 3 if n <= 128 else 1
+            runs = 10 if n <= 128 else 5
+
+            problem = DarcyHeat2DProblem(grid_size=n)
+            inp = sample_parametric_input("id", n, rng, sample_id=f"scale_{n}")
+            feats = problem.build_features(inp)[None, ...].astype(np.float32)
+
+            # Export resolution-specific ONNX graph from the exact trained weights
+            onnx_n = export_ensemble_to_onnx(
+                ensemble_cpu, Path(tmp_dir) / f"ens_{n}.onnx", grid_size=n
+            )
+            sess_opts = ort.SessionOptions()
+            sess_opts.log_severity_level = 3
+            sess_opts.intra_op_num_threads = intra_threads
+            session = ort.InferenceSession(
+                str(onnx_n), sess_options=sess_opts, providers=["CPUExecutionProvider"]
+            )
+
+            # Exact SciPy sparse solver timing
+            for _ in range(warmup):
+                _ = solver.solve(inp)
+            sol_times: list[float] = []
+            for _ in range(runs):
+                sol_times.append(solver.solve(inp).solve_time_ms)
+            sol_ms = float(np.mean(sol_times))
+
+            # ONNX Runtime CPU timing
+            for _ in range(warmup):
+                _ = session.run(None, {"inputs": feats})
+            onnx_times: list[float] = []
+            for _ in range(runs):
+                t0 = time.perf_counter()
+                _ = session.run(None, {"inputs": feats})
+                onnx_times.append((time.perf_counter() - t0) * 1000.0)
+            onnx_ms = float(np.mean(onnx_times))
+
+            # PyTorch GPU timing (when CUDA available)
+            gpu_ms: float | None = None
+            gpu_speedup: float | None = None
+            gated_gpu_speedup: float | None = None
+            if ensemble_gpu is not None:
+                xg = torch.from_numpy(feats).cuda()
+                with torch.no_grad():
+                    for _ in range(warmup):
+                        _ = ensemble_gpu(xg)
+                    torch.cuda.synchronize()
+                    gpu_times: list[float] = []
+                    for _ in range(runs):
+                        t0 = time.perf_counter()
+                        _ = ensemble_gpu(xg)
+                        torch.cuda.synchronize()
+                        gpu_times.append((time.perf_counter() - t0) * 1000.0)
+                gpu_ms = round(float(np.mean(gpu_times)), 3)
+                gpu_speedup = round(sol_ms / max(gpu_ms, 1e-6), 2)
+                gated_gpu_ms = gpu_ms + id_fallback_rate_tol05 * sol_ms
+                gated_gpu_speedup = round(sol_ms / max(gated_gpu_ms, 1e-6), 2)
+
+            onnx_speedup = round(sol_ms / max(onnx_ms, 1e-6), 2)
+            gated_cpu_ms = onnx_ms + id_fallback_rate_tol05 * sol_ms
+            gated_cpu_speedup = round(sol_ms / max(gated_cpu_ms, 1e-6), 2)
+
+            records.append(
+                {
+                    "grid_size": int(n),
+                    "dofs": int(n * n),
+                    "warmup_runs": warmup,
+                    "bench_runs": runs,
+                    "scipy_spsolve_ms": round(sol_ms, 3),
+                    "onnx_cpu_b1_ms": round(onnx_ms, 3),
+                    "onnx_cpu_speedup": onnx_speedup,
+                    "projected_gated_cpu_speedup": gated_cpu_speedup,
+                    "pytorch_gpu_b1_ms": gpu_ms,
+                    "pytorch_gpu_speedup": gpu_speedup,
+                    "projected_gated_gpu_speedup": gated_gpu_speedup,
+                }
+            )
+    return records
 
 
 def run_ablation_benchmark(cfg: SurroGuardConfig) -> dict[str, Any]:
@@ -65,8 +168,10 @@ def run_ablation_benchmark(cfg: SurroGuardConfig) -> dict[str, Any]:
     policy_rows: list[dict[str, Any]] = []
     scatter_points: list[dict[str, Any]] = []
     correlation_by_regime: dict[str, dict[str, float]] = {}
+    raw_correlation_by_regime: dict[str, dict[str, float]] = {}
     example_far_ood: dict[str, Any] | None = None
 
+    all_jac_vals: list[float] = []
     all_res_vals: list[float] = []
     all_err_vals: list[float] = []
 
@@ -81,6 +186,7 @@ def run_ablation_benchmark(cfg: SurroGuardConfig) -> dict[str, Any]:
         surr_err = np.empty(n, dtype=np.float64)
         sol_err = np.empty(n, dtype=np.float64)
         pde_res = np.empty(n, dtype=np.float64)
+        jac_res = np.empty(n, dtype=np.float64)
         uq_mean = np.empty(n, dtype=np.float64)
 
         surr_results = []
@@ -104,15 +210,18 @@ def run_ablation_benchmark(cfg: SurroGuardConfig) -> dict[str, Any]:
             surr_err[i] = relative_l2_error(s_res.mean_field, u_true)
             sol_err[i] = relative_l2_error(exact_sol.field, u_true)
             pde_res[i] = r_rep.pde_residual
+            jac_res[i] = r_rep.preconditioned_residual
             uq_mean[i] = s_res.uq_mean
 
             surr_results.append(s_res)
             res_reports.append(r_rep)
             sol_results.append(exact_sol)
 
+        all_jac_vals.extend(jac_res.tolist())
         all_res_vals.extend(pde_res.tolist())
         all_err_vals.extend(surr_err.tolist())
-        correlation_by_regime[regime_name] = spearman_and_pearson(pde_res, surr_err)
+        correlation_by_regime[regime_name] = spearman_and_pearson(jac_res, surr_err)
+        raw_correlation_by_regime[regime_name] = spearman_and_pearson(pde_res, surr_err)
 
         # Save example Far-OOD sample with highest error for diagnostic figure
         if regime_name == "far_ood":
@@ -188,6 +297,7 @@ def run_ablation_benchmark(cfg: SurroGuardConfig) -> dict[str, Any]:
                         scatter_points.append(
                             {
                                 "regime": regime_name,
+                                "preconditioned_residual": float(jac_res[i]),
                                 "pde_residual": float(pde_res[i]),
                                 "uq_mean": float(uq_mean[i]),
                                 "contrast_ratio": float(inputs_list[i].contrast_ratio),
@@ -342,7 +452,23 @@ def run_ablation_benchmark(cfg: SurroGuardConfig) -> dict[str, Any]:
     finally:
         dispatcher.shutdown()
 
-    overall_corr = spearman_and_pearson(np.asarray(all_res_vals), np.asarray(all_err_vals))
+    overall_corr = spearman_and_pearson(np.asarray(all_jac_vals), np.asarray(all_err_vals))
+    overall_raw_corr = spearman_and_pearson(np.asarray(all_res_vals), np.asarray(all_err_vals))
+
+    id_tol05_row = [
+        r
+        for r in policy_rows
+        if r["policy"] == "surroguard"
+        and r["regime"] == "id"
+        and abs(r["tolerance_eps"] - cfg.gate.default_tolerance_eps) < 1e-9
+    ]
+    id_fb_tol05 = float(id_tol05_row[0]["fallback_rate"]) if id_tol05_row else 0.0
+    scaling_records = _benchmark_resolution_scaling(
+        model_dir=model_dir,
+        id_fallback_rate_tol05=id_fb_tol05,
+        grid_sizes=(64, 128, 256),
+        intra_threads=4,
+    )
 
     onnx_report_path = reports_dir / "onnx_parity_latency.json"
     onnx_report = (
@@ -364,20 +490,24 @@ def run_ablation_benchmark(cfg: SurroGuardConfig) -> dict[str, Any]:
         "onnx_parity": onnx_report.get("parity", {}),
         "latency_cpu_summary": onnx_report.get("latency_cpu", {}),
         "residual_error_correlation": {
+            "primary_signal": "preconditioned_residual (r_jac)",
             "overall": overall_corr,
             "by_regime": correlation_by_regime,
+            "raw_pde_overall": overall_raw_corr,
+            "raw_pde_by_regime": raw_correlation_by_regime,
         },
+        "resolution_scaling": scaling_records,
         "e2e_router_crosscheck": e2e_check,
         "policy_results": policy_rows,
         "residual_error_scatter": scatter_points,
         "example_far_ood": example_far_ood,
     }
 
-    (reports_dir / "benchmarks_v01.json").write_text(
+    (reports_dir / "benchmarks_v02.json").write_text(
         json.dumps(payload, indent=2), encoding="utf-8"
     )
 
-    csv_path = reports_dir / "benchmarks_v01.csv"
+    csv_path = reports_dir / "benchmarks_v02.csv"
     fieldnames = list(policy_rows[0].keys())
     with csv_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)

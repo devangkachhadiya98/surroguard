@@ -283,8 +283,7 @@ def main() -> int:
             root=root,
         )
         print(
-            f"[saved] {split_name}.npz ({count} PDEBench K fields, "
-            f"re-solved max_res={res_max:.2e})"
+            f"[saved] {split_name}.npz ({count} PDEBench K fields, re-solved max_res={res_max:.2e})"
         )
 
     # Generate Near-OOD and Far-OOD stress splits with exact SciPy solver (total = 10,000)
