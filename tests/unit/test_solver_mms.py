@@ -38,10 +38,12 @@ def test_exact_solver_residual_vs_perturbed_field() -> None:
     assert sol.converged is True
     rep_exact = problem.compute_residual(inp, sol.field)
     assert rep_exact.pde_residual < 1e-10
+    assert rep_exact.preconditioned_residual < 1e-10
     assert rep_exact.bc_residual < 1e-12
 
     rng = np.random.default_rng(42)
     noisy = sol.field + 0.05 * rng.normal(size=sol.field.shape)
     rep_noisy = problem.compute_residual(inp, noisy)
     assert rep_noisy.pde_residual > 1e-2
+    assert rep_noisy.preconditioned_residual > 1e-3
     assert rep_noisy.bc_residual > 1e-2

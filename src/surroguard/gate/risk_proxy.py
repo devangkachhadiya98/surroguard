@@ -10,9 +10,9 @@ import numpy as np
 from surroguard.core.types import PhysicsInput, ResidualReport, SurrogateResult
 
 FEATURE_NAMES = (
+    "log_r_jac",
     "log_r_pde",
-    "log_r_bc",
-    "log_uq_mean",
+    "log_uq_rel",
     "log_contrast_ratio",
 )
 
@@ -22,13 +22,23 @@ def extract_risk_features(
     surrogate_result: SurrogateResult,
     residual_report: ResidualReport,
 ) -> np.ndarray:
-    """Extract 4 zero-label risk features [log(r_pde), log(r_bc), log(uq), log(contrast)]."""
+    """Extract 4 dimensionless zero-label risk features.
+
+    Returns [log(r_jac), log(r_pde), log(uq_rel), log(contrast_ratio)], where
+    r_jac = ||D^-1(A u_hat - b)||_2 / (||u_hat||_2 + 1e-8) and
+    uq_rel = ||std||_2 / (||u_hat||_2 + 1e-8).
+    """
+    r_jac = max(residual_report.preconditioned_residual, 0.0) + 1e-8
+    r_pde = max(residual_report.pde_residual, 0.0) + 1e-8
+    u_norm = float(np.linalg.norm(surrogate_result.mean_field))
+    uq_rel = float(np.linalg.norm(surrogate_result.std_field)) / (u_norm + 1e-8) + 1e-8
+    contrast = max(inputs.contrast_ratio, 1.0)
     return np.array(
         [
-            np.log(max(residual_report.pde_residual, 0.0) + 1e-8),
-            np.log(max(residual_report.bc_residual, 0.0) + 1e-8),
-            np.log(max(surrogate_result.uq_mean, 0.0) + 1e-8),
-            np.log(max(inputs.contrast_ratio, 1.0)),
+            np.log(r_jac),
+            np.log(r_pde),
+            np.log(uq_rel),
+            np.log(contrast),
         ],
         dtype=np.float64,
     )
@@ -56,7 +66,7 @@ class LogLinearRiskProxy:
 
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X_sub)
-        reg = Ridge(alpha=self.ridge_alpha)
+        reg = Ridge(alpha=self.ridge_alpha, positive=True)
         reg.fit(X_scaled, y_log)
 
         self.mean_ = np.asarray(scaler.mean_, dtype=np.float64)

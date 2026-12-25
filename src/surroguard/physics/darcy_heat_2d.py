@@ -133,6 +133,9 @@ class DarcyHeat2DProblem:
         b_norm = float(np.linalg.norm(b))
         r_pde = float(np.linalg.norm(raw) / (b_norm + 1e-8))
 
+        diag = np.maximum(np.abs(A.diagonal()), 1e-12)
+        r_jac = float(np.linalg.norm(raw / diag) / (np.linalg.norm(pred) + 1e-8))
+
         bc_mask = make_boundary_mask(n)
         r_bc = float(np.max(np.abs(pred[bc_mask] - inputs.bc_values[bc_mask])))
         residual_map = np.abs(raw).reshape(n, n)
@@ -142,6 +145,7 @@ class DarcyHeat2DProblem:
             bc_residual=r_bc,
             residual_map=residual_map,
             eval_time_ms=eval_ms,
+            preconditioned_residual=r_jac,
         )
 
 
