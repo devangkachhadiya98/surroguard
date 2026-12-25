@@ -293,9 +293,7 @@ class SQLiteRepository:
 
     def list_models(self) -> list[dict[str, Any]]:
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT * FROM models ORDER BY created_at DESC"
-            ).fetchall()
+            rows = self._conn.execute("SELECT * FROM models ORDER BY created_at DESC").fetchall()
         out: list[dict[str, Any]] = []
         for r in rows:
             item = dict(r)

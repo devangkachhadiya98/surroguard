@@ -30,13 +30,13 @@ def main() -> int:
     print("-" * 80)
     for r in tol05:
         cov = (
-            f"{r['empirical_coverage']*100:.1f}%"
+            f"{r['empirical_coverage'] * 100:.1f}%"
             if r["empirical_coverage"] is not None
             else "  -   "
         )
         print(
-            f"{r['regime']:<10} | {r['policy']:<16} | {r['sla_violation_rate']*100:>7.2f}% | "
-            f"{cov:>7} | {r['fallback_rate']*100:>6.1f}% | "
+            f"{r['regime']:<10} | {r['policy']:<16} | {r['sla_violation_rate'] * 100:>7.2f}% | "
+            f"{cov:>7} | {r['fallback_rate'] * 100:>6.1f}% | "
             f"{r['effective_speedup']:>7.2f}x | {r['p50_ms']:>8.3f}"
         )
     print("\nE2E Sequential Cross-Check:")

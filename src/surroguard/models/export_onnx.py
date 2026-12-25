@@ -22,7 +22,7 @@ from surroguard.physics.darcy_heat_2d import DarcySparseSolver
 
 def load_pytorch_ensemble(ckpt_path: str | Path) -> EnsembleUNet:
     """Reconstruct EnsembleUNet on CPU from saved checkpoint."""
-    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
     base_ch = int(ckpt["base_channels"])
     ens_size = int(ckpt["ensemble_size"])
     members = [UNet2D(in_channels=6, base_channels=base_ch) for _ in range(ens_size)]

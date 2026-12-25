@@ -48,9 +48,9 @@ class PredictRequest(BaseModel):
     fields: RawFieldsSpec | None = None
     tolerance_eps: float = Field(default=0.05, gt=0.0, le=10.0)
     alpha: float = Field(default=0.05, gt=0.001, lt=0.5)
-    policy: Literal[
-        "surroguard", "surrogate_only", "solver_only", "residual_only", "uq_only"
-    ] = "surroguard"
+    policy: Literal["surroguard", "surrogate_only", "solver_only", "residual_only", "uq_only"] = (
+        "surroguard"
+    )
     include_fields: bool = False
 
     @model_validator(mode="after")

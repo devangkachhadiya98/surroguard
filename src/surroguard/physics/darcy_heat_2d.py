@@ -111,9 +111,7 @@ class DarcyHeat2DProblem:
     def build_features(self, inputs: PhysicsInput) -> np.ndarray:
         """Construct 6-channel float32 tensor [log_K, f, bc_mask, bc_values, X, Y]."""
         if inputs.grid_size != self._grid_size:
-            raise ValueError(
-                f"Expected grid_size={self._grid_size}, got {inputs.grid_size}."
-            )
+            raise ValueError(f"Expected grid_size={self._grid_size}, got {inputs.grid_size}.")
         log_k = np.log(inputs.K).astype(np.float32)
         f = inputs.f.astype(np.float32)
         bc_mask = self._bc_mask_float
@@ -122,9 +120,7 @@ class DarcyHeat2DProblem:
         y_coord = self._Y.astype(np.float32)
         return np.stack([log_k, f, bc_mask, bc_vals, x_coord, y_coord], axis=0)
 
-    def compute_residual(
-        self, inputs: PhysicsInput, predicted_field: np.ndarray
-    ) -> ResidualReport:
+    def compute_residual(self, inputs: PhysicsInput, predicted_field: np.ndarray) -> ResidualReport:
         """Compute zero-label discrete PDE and boundary residuals in float64."""
         t0 = time.perf_counter()
         pred = np.asarray(predicted_field, dtype=np.float64)

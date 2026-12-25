@@ -57,26 +57,24 @@ class DarcyDataset(Dataset):
             metadata={"contrast_ratio": float(self.contrast_ratio[idx])},
         )
 
-    def compute_normalization_stats(
-        self, allow_non_train: bool = False
-    ) -> dict[str, np.ndarray]:
+    def compute_normalization_stats(self, allow_non_train: bool = False) -> dict[str, np.ndarray]:
         """Compute per-channel feature and target mean/std strictly on train split."""
         if self.split_name != "train" and not allow_non_train:
             raise ValueError(
                 f"Anti-leakage guard: cannot fit normalization stats on '{self.split_name}'."
             )
         in_mean = self.features.mean(axis=(0, 2, 3), keepdims=True).astype(np.float32)
-        in_std = np.maximum(
-            self.features.std(axis=(0, 2, 3), keepdims=True), 1e-6
-        ).astype(np.float32)
+        in_std = np.maximum(self.features.std(axis=(0, 2, 3), keepdims=True), 1e-6).astype(
+            np.float32
+        )
         # Keep bc_mask (channel 2) unshifted/unscaled for clean physical meaning
         in_mean[0, 2, 0, 0] = 0.0
         in_std[0, 2, 0, 0] = 1.0
 
         out_mean = self.targets.mean(axis=(0, 2, 3), keepdims=True).astype(np.float32)
-        out_std = np.maximum(
-            self.targets.std(axis=(0, 2, 3), keepdims=True), 1e-6
-        ).astype(np.float32)
+        out_std = np.maximum(self.targets.std(axis=(0, 2, 3), keepdims=True), 1e-6).astype(
+            np.float32
+        )
         return {
             "in_mean": in_mean,
             "in_std": in_std,
@@ -122,9 +120,7 @@ def assert_disjoint_splits(
                     )
                 seen_ids[sid] = name
 
-                fp = hashlib.sha256(
-                    K[i].tobytes() + f[i].tobytes()
-                ).hexdigest()
+                fp = hashlib.sha256(K[i].tobytes() + f[i].tobytes()).hexdigest()
                 if fp in seen_fields:
                     raise AssertionError(
                         f"Duplicate field content in '{name}' ({sid}) and '{seen_fields[fp]}'."

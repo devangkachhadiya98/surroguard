@@ -41,7 +41,7 @@ def _api_post(base_url: str, path: str, payload: dict[str, Any]) -> tuple[int, A
         return resp.status_code, data
 
 
-st.title("SurroGuard — Risk-Gated Neural PDE Surrogate Serving")
+st.title("SurroGuard - Risk-Gated Neural PDE Surrogate Serving")
 st.caption(
     "Zero-label Physics Residual + Ensemble Uncertainty + Split Conformal Verification "
     "with Automatic Exact Numerical Solver Fallback"
@@ -60,7 +60,7 @@ with st.sidebar:
         if r_code == 200 and r_data.get("ready"):
             st.success(f"Readiness: READY ({r_data.get('model_version')})")
         else:
-            st.warning(f"Readiness: HTTP {r_code} — {r_data.get('detail')}")
+            st.warning(f"Readiness: HTTP {r_code} - {r_data.get('detail')}")
     except Exception as exc:
         st.error(f"Cannot reach API at {api_url}: {exc}")
 
@@ -145,9 +145,9 @@ with tab_live:
         if pred:
             route = pred["route_taken"]
             if route == "FAST_PATH":
-                st.success(f"ROUTE: FAST_PATH (Neural Surrogate Accepted) — {pred['reason']}")
+                st.success(f"ROUTE: FAST_PATH (Neural Surrogate Accepted) - {pred['reason']}")
             else:
-                st.warning(f"ROUTE: FALLBACK_PATH (Exact SciPy Solver Executed) — {pred['reason']}")
+                st.warning(f"ROUTE: FALLBACK_PATH (Exact SciPy Solver Executed) - {pred['reason']}")
 
             m1, m2, m3, m4 = st.columns(4)
             m1.metric(
@@ -216,9 +216,7 @@ with tab_live:
                     use_container_width=True,
                 )
                 if fields.get("residual_map") is not None:
-                    res_map = np.log10(
-                        np.asarray(fields["residual_map"], dtype=np.float64) + 1e-10
-                    )
+                    res_map = np.log10(np.asarray(fields["residual_map"], dtype=np.float64) + 1e-10)
                     f_cols[2].plotly_chart(
                         px.imshow(
                             res_map,

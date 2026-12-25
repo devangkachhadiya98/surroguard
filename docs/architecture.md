@@ -40,6 +40,6 @@ Because `HybridRouter` (`src/surroguard/gate/router.py`) and the FastAPI routes 
 
 ## 4. Phased Scaling Roadmap
 
-- **Phase 1 (v0.1 — Implemented):** Single-node FastAPI + ONNX Runtime CPU + SQLite WAL + `InProcessDispatcher` + Streamlit HTTP cockpit.
+- **Phase 1 (v0.1, Implemented):** Single-node FastAPI + ONNX Runtime CPU + SQLite WAL + `InProcessDispatcher` + Streamlit HTTP cockpit.
 - **Phase 2:** Swap `InProcessDispatcher` -> `CeleryRedisDispatcher` for asynchronous high-DOF solver jobs (`GET /api/v1/jobs/{request_id}` already aliased), `SQLiteRepository` -> `PostgresRepository`, and `OnnxRunner` -> Triton/GPU batching.
 - **Phase 3:** Closed-loop active retraining (`scripts/retrain_from_ood.py`) consuming `PENDING` records from `ood_queue`, online Adaptive Conformal Inference (ACI), and multi-PDE serving via `physics/registry.py`.

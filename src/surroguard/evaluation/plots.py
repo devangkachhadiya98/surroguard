@@ -185,9 +185,7 @@ def generate_all_plots(
         ax.set_xlabel("Epoch")
         ax.set_ylabel("Validation Relative L2 Error")
         ens_mean = th["ensemble_val_rel_l2_mean"]
-        ax.set_title(
-            f"3-Seed U-Net Ensemble Learning Curves (Ens Val Rel L2 = {ens_mean:.4f})"
-        )
+        ax.set_title(f"3-Seed U-Net Ensemble Learning Curves (Ens Val Rel L2 = {ens_mean:.4f})")
         ax.legend()
         fig.tight_layout()
         p4 = fig_dir / "training_curves.png"

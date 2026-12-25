@@ -43,9 +43,7 @@ def _relative_l2_batch(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor
     return num / den
 
 
-def _evaluate_val(
-    model: UNet2D, loader: DataLoader, device: torch.device
-) -> tuple[float, float]:
+def _evaluate_val(model: UNet2D, loader: DataLoader, device: torch.device) -> tuple[float, float]:
     model.eval()
     rel_l2_vals: list[float] = []
     mse_vals: list[float] = []
@@ -120,11 +118,7 @@ def _train_single_member(
             rel_l2 = torch.mean(_relative_l2_batch(u_phys_pred, y))
             pde_res = differentiable_pde_residual_loss(u_phys_pred, x)
 
-            loss = (
-                mse_norm
-                + cfg.model.lambda_rel_l2 * rel_l2
-                + cfg.model.lambda_pde * pde_res
-            )
+            loss = mse_norm + cfg.model.lambda_rel_l2 * rel_l2 + cfg.model.lambda_pde * pde_res
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()

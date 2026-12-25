@@ -9,7 +9,6 @@ Chronological log of verified environment checks, commands executed, and measure
 - **OS:** Microsoft Windows NT 10.0.26320.0 (Windows 11)
 - **CPU:** 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz (8 cores, 16 logical processors)
 - **RAM:** 15.71 GB
-- **Disk (`C:`):** 83.98 GB free / 368.76 GB used
 - **GPU:** NVIDIA GeForce RTX 3050 Ti Laptop GPU, 4096 MiB VRAM, Driver 621.47
 - **Python:** Python 3.12.9 (`py -3.12`), CUDA 12.4 (`torch 2.6.0+cu124`, `torch.cuda.is_available() == True`)
 - **Git:** 2.53.0.windows.2
@@ -17,7 +16,7 @@ Chronological log of verified environment checks, commands executed, and measure
 
 ---
 
-## 2. Milestone 1 — Core Protocols, `DarcyHeat2D` MMS Verification & Dataset Generation
+## 2. Milestone 1: Core Protocols, `DarcyHeat2D` MMS Verification & Dataset Generation
 
 ### MMS Verification (`scripts/verify_solver.py`)
 - `N=32` ($h=0.032258$): $L_2$ err = `4.6607e-04`, Rel $L_2$ = `9.3214e-04`, discrete residual = `3.03e-14`, `20.43 ms`
@@ -37,7 +36,7 @@ Chronological log of verified environment checks, commands executed, and measure
 
 ---
 
-## 3. Milestone 2 — 3-Seed U-Net Ensemble Training & ONNX Export (`scripts/train_surrogate.py`)
+## 3. Milestone 2: 3-Seed U-Net Ensemble Training & ONNX Export (`scripts/train_surrogate.py`)
 
 ### Training on NVIDIA GeForce RTX 3050 Ti Laptop GPU (4.0 GB VRAM, `batch_size=32`, 60 epochs/member)
 - **Member 0** (best @ epoch 59): `val_rel_l2 = 0.0460`
@@ -60,7 +59,7 @@ Chronological log of verified environment checks, commands executed, and measure
 
 ---
 
-## 4. Milestone 3 — Risk Proxy, Split Conformal Gate & Hybrid Router (`scripts/calibrate_gate.py`)
+## 4. Milestone 3: Risk Proxy, Split Conformal Gate & Hybrid Router (`scripts/calibrate_gate.py`)
 
 - **Anti-leakage check:** Verified `train` (1,200), `val` (250), and `cal` (300) sample IDs are strictly disjoint.
 - **ONNX evaluation on `val` & `cal`:** `val_rel_l2_mean = 0.03767`, `cal_rel_l2_mean = 0.03758`.
@@ -72,7 +71,7 @@ Chronological log of verified environment checks, commands executed, and measure
 
 ---
 
-## 5. Milestone 4 — FastAPI Service, SQLite OOD Queue, Prometheus & Streamlit Cockpit
+## 5. Milestone 4: FastAPI Service, SQLite OOD Queue, Prometheus & Streamlit Cockpit
 
 - **Windows DLL Load-Order Fix:** Diagnosed `0xC0000005` Access Violation when `scikit-learn` loaded before `onnxruntime` on Windows; moved `sklearn` imports inside `LogLinearRiskProxy.fit()`, lazy-loaded `torch` inside `PyTorchRunner`, and added `import onnxruntime` in `tests/conftest.py`.
 - **Integration Tests (`tests/integration/test_onnx_and_api.py`):** `4 passed in 7.23s` (covers HTTP 503 readiness on missing/corrupt ONNX, HTTP 422 shape/NaN/batch validation, `FAST_PATH` vs `FALLBACK_PATH` routing, SQLite `PENDING` OOD queue insertion, `/api/v1/requests/{id}` & `/api/v1/jobs/{id}`, `/metrics`, real ONNX artifact check, and AST isolation check on `dashboard/app.py`).
@@ -86,7 +85,7 @@ Chronological log of verified environment checks, commands executed, and measure
 
 ---
 
-## 6. Milestone 5 — 6-Policy Ablation Benchmark & Figures (`scripts/run_benchmarks.py`)
+## 6. Milestone 5: 6-Policy Ablation Benchmark & Figures (`scripts/run_benchmarks.py`)
 
 ### Key Measured Highlights ($\varepsilon_{\text{tol}} = 0.05, \alpha = 0.05$, CPU `ort_intra_threads=4`)
 - **ID (`test_id`, 300 samples, surrogate mean rel $L_2 = 0.0384$):**
@@ -97,7 +96,7 @@ Chronological log of verified environment checks, commands executed, and measure
   - `surrogate_only`: `100.00%` SLA violation; `surroguard`: **`0.00%` SLA violation** (`100.0%` fallback; empirical coverage drops to `5.5%` under shift).
 - **Far-OOD (`test_far_ood`, 200 samples, surrogate mean rel $L_2 = 0.6700$):**
   - `surrogate_only`: `100.00%` SLA violation
-  - `residual_only`: **`43.50%` SLA violation** (`56.5%` fallback — high-contrast discontinuous inclusions break residual-only gating!)
+  - `residual_only`: **`43.50%` SLA violation** (`56.5%` fallback; high-contrast discontinuous inclusions break residual-only gating!)
   - `surroguard`: **`0.00%` SLA violation** (`100.0%` fallback, catching all Far-OOD failures via combined UQ + contrast + residual).
 - **Residual vs Error Correlation:** Overall Spearman $\rho = 0.8189$ (Pearson $\log r = 0.8362$); within-regime: ID $\rho = -0.0101$, Near-OOD $\rho = 0.3306$, Far-OOD $\rho = -0.0667$.
 - **E2E Router Sequential Cross-Check (50 samples):** ID `e2e_speedup = 0.378x` (`92.0%` fallback); Far-OOD `e2e_speedup = 0.424x` (`100.0%` fallback).
@@ -105,7 +104,7 @@ Chronological log of verified environment checks, commands executed, and measure
 
 ---
 
-## 7. Milestone 6 — Docker, CI, Documentation & Final Verification Gate
+## 7. Milestone 6: Docker, CI, Documentation & Final Verification Gate
 
 - **Infrastructure & CI Added:** `Dockerfile`, `compose.yaml`, `.github/workflows/ci.yml`, `LICENSE` (MIT).
   - YAML syntax verified for `compose.yaml` and `.github/workflows/ci.yml`.

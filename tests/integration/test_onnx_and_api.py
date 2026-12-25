@@ -228,9 +228,7 @@ def test_real_trained_artifacts_if_present(tmp_path: Path) -> None:
         assert r_fb.status_code == 200
         body = r_fb.json()
         assert body["route_taken"] == "FALLBACK_PATH"
-        np.testing.assert_allclose(
-            np.asarray(body["fields"]["served_field"]), exact, atol=1e-5
-        )
+        np.testing.assert_allclose(np.asarray(body["fields"]["served_field"]), exact, atol=1e-5)
         # Check residual of exact fallback is near zero
         rep = DarcyHeat2DProblem(64).compute_residual(inp, exact)
         assert rep.pde_residual < 1e-10

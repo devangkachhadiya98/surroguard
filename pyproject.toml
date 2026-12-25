@@ -28,7 +28,14 @@ dependencies = [
     "pandas>=2.2",
 ]
 
+[project.urls]
+Homepage = "https://github.com/devangkachhadiya98/surroguard"
+Repository = "https://github.com/devangkachhadiya98/surroguard"
+
 [project.optional-dependencies]
+pdebench = [
+    "pyarrow>=15.0",
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.5",

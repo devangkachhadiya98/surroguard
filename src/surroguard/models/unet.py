@@ -102,9 +102,7 @@ class EnsembleUNet(nn.Module):
         return mean_field, std_field
 
 
-def differentiable_pde_residual_loss(
-    u_pred: torch.Tensor, x_raw: torch.Tensor
-) -> torch.Tensor:
+def differentiable_pde_residual_loss(u_pred: torch.Tensor, x_raw: torch.Tensor) -> torch.Tensor:
     """Vectorized PyTorch harmonic 5-point PDE residual + Dirichlet boundary loss."""
     K = torch.exp(torch.clamp(x_raw[:, 0:1], min=-12.0, max=12.0))
     f = x_raw[:, 1:2]

@@ -59,9 +59,7 @@ def _build_physics_input(req: PredictRequest, expected_grid: int) -> PhysicsInpu
     )
 
 
-def _format_prediction(
-    inp: PhysicsInput, routed: Any, include_fields: bool
-) -> PredictResponse:
+def _format_prediction(inp: PhysicsInput, routed: Any, include_fields: bool) -> PredictResponse:
     sf = routed.served_field
     summary = FieldSummary(
         min=float(np.min(sf)),
@@ -133,9 +131,7 @@ def _record_metrics(request: Request, inp: PhysicsInput, routed: Any) -> None:
     if routed.residual_report is not None:
         metrics["last_residual"].set(routed.residual_report.pde_residual)
     metrics["last_bound"].set(routed.gate_decision.conformal_bound)
-    metrics["ood_queue_depth"].set(
-        request.app.state.repo.count_ood_queue(OODStatus.PENDING)
-    )
+    metrics["ood_queue_depth"].set(request.app.state.repo.count_ood_queue(OODStatus.PENDING))
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -227,9 +223,7 @@ def predict_batch(req: BatchPredictRequest, request: Request) -> BatchPredictRes
 
 
 @router.get("/api/v1/requests")
-def list_requests(
-    request: Request, limit: int = Query(default=50, ge=1, le=500)
-) -> dict[str, Any]:
+def list_requests(request: Request, limit: int = Query(default=50, ge=1, le=500)) -> dict[str, Any]:
     return {"items": request.app.state.repo.list_requests(limit=limit)}
 
 

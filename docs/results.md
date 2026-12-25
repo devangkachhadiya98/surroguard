@@ -8,7 +8,7 @@ All numbers below were measured directly on the local workstation (Windows 11, I
 
 | Grid $N$ | Spacing $h$ | Discrete $L_2$ Error | Relative $L_2$ Error | Convergence Order | Discrete Residual | Solve Time (ms) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 32 | 0.032258 | `4.6607e-04` | `9.3214e-04` | — | `3.03e-14` | 20.43 |
+| 32 | 0.032258 | `4.6607e-04` | `9.3214e-04` | - | `3.03e-14` | 20.43 |
 | 64 | 0.015873 | `1.1279e-04` | `2.2559e-04` | **2.0007** | `1.29e-13` | 12.82 |
 | 128 | 0.007874 | `2.7753e-05` | `5.5505e-05` | **2.0002** | `5.29e-13` | 90.34 |
 
@@ -23,7 +23,7 @@ All numbers below were measured directly on the local workstation (Windows 11, I
 |---|---:|---:|---:|
 | PyTorch CPU (`batch=1`) | 26.729 | 22.210 | 48.975 |
 | ONNX Runtime CPU (`batch=1`) | 11.722 | 11.441 | 15.505 |
-| ONNX Runtime CPU (`batch=16`, per-item) | 8.044 | — | — |
+| ONNX Runtime CPU (`batch=16`, per-item) | 8.044 | - | - |
 | SciPy `spsolve` (`batch=1`) | 10.935 | 10.501 | 14.016 |
 
 ---
@@ -35,17 +35,17 @@ All numbers below were measured directly on the local workstation (Windows 11, I
 | `id` (300) | `surroguard` | **0.33%** | **92.7%** | 93.3% | 0.53x | 25.27 |
 | `id` (300) | `residual_only` | 0.00% | 94.7% | 100.0% | 0.51x | 25.74 |
 | `id` (300) | `uq_only` | 0.00% | 95.0% | 99.7% | 0.51x | 25.66 |
-| `id` (300) | `surrogate_only` | 18.00% | — | 0.0% | 1.18x | 11.35 |
-| `id` (300) | `solver_only` | 0.00% | — | 100.0% | 1.00x | 12.98 |
-| `id` (300) | `random_fallback` | 1.44% | — | 93.3% | 0.56x | 23.93 |
+| `id` (300) | `surrogate_only` | 18.00% | - | 0.0% | 1.18x | 11.35 |
+| `id` (300) | `solver_only` | 0.00% | - | 100.0% | 1.00x | 12.98 |
+| `id` (300) | `random_fallback` | 1.44% | - | 93.3% | 0.56x | 23.93 |
 | `near_ood` (200) | `surroguard` | **0.00%** | 5.5% | 100.0% | 0.51x | 27.90 |
 | `near_ood` (200) | `residual_only` | 0.50% | 0.0% | 99.5% | 0.51x | 27.90 |
 | `near_ood` (200) | `uq_only` | 0.00% | 42.5% | 100.0% | 0.51x | 27.90 |
-| `near_ood` (200) | `surrogate_only` | 100.00% | — | 0.0% | 1.18x | 12.11 |
+| `near_ood` (200) | `surrogate_only` | 100.00% | - | 0.0% | 1.18x | 12.11 |
 | `far_ood` (200) | `surroguard` | **0.00%** | 0.0% | 100.0% | 0.51x | 23.05 |
 | `far_ood` (200) | `residual_only` | **43.50%** | 0.0% | 56.5% | 0.65x | 20.04 |
 | `far_ood` (200) | `uq_only` | 0.00% | 0.0% | 100.0% | 0.51x | 23.05 |
-| `far_ood` (200) | `surrogate_only` | 100.00% | — | 0.0% | 1.14x | 10.26 |
+| `far_ood` (200) | `surrogate_only` | 100.00% | - | 0.0% | 1.14x | 10.26 |
 
 At looser tolerance $\varepsilon_{\text{tol}} = 0.10$ on `test_id`:
 - `surroguard`: **3.00%** SLA violation at **8.33%** fallback (`0.967x`, `12.99 ms` p50).

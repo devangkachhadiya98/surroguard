@@ -18,9 +18,7 @@ from surroguard.data.dataset import DarcyDataset, assert_disjoint_splits
 from surroguard.data.generator import sample_parametric_input
 from surroguard.physics.darcy_heat_2d import DarcySparseSolver
 
-HF_BASE = (
-    "https://huggingface.co/datasets/Nionio/PDEBench_2D_DarcyFlow_beta1.0/resolve/main/data"
-)
+HF_BASE = "https://huggingface.co/datasets/Nionio/PDEBench_2D_DarcyFlow_beta1.0/resolve/main/data"
 PARQUET_FILES = (
     "train-00000-of-00003.parquet",
     "train-00001-of-00003.parquet",
@@ -52,10 +50,7 @@ def _download_parquet_shards(dest_dir: Path) -> list[Path]:
             expected_bytes = int(head.headers.get("content-length", "0"))
 
             if target.is_file() and expected_bytes > 0 and target.stat().st_size == expected_bytes:
-                print(
-                    f"[skip] {fname} already downloaded "
-                    f"({expected_bytes / 1e6:.2f} MB)."
-                )
+                print(f"[skip] {fname} already downloaded ({expected_bytes / 1e6:.2f} MB).")
                 local_paths.append(target)
                 continue
 

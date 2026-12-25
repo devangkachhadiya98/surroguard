@@ -31,12 +31,8 @@ def _smooth_grf(
             a_sin = rng.normal(0.0, weight)
             phase_x = rng.uniform(0.0, 2.0 * math.pi)
             phase_y = rng.uniform(0.0, 2.0 * math.pi)
-            field += a_cos * np.cos(math.pi * kx * X + phase_x) * np.cos(
-                math.pi * ky * Y + phase_y
-            )
-            field += a_sin * np.sin(math.pi * kx * X + phase_x) * np.sin(
-                math.pi * ky * Y + phase_y
-            )
+            field += a_cos * np.cos(math.pi * kx * X + phase_x) * np.cos(math.pi * ky * Y + phase_y)
+            field += a_sin * np.sin(math.pi * kx * X + phase_x) * np.sin(math.pi * ky * Y + phase_y)
     std = float(np.std(field))
     if std > 1e-12:
         field = (field - float(np.mean(field))) / std
@@ -152,10 +148,9 @@ def sample_parametric_input(
             f += amp * np.sin(math.pi * kx * X + ph) * np.cos(math.pi * ky * Y)
 
         bc_amp = bc_gradient if bc_gradient is not None else 1.2
-        bc = (
-            float(rng.uniform(-bc_amp, bc_amp)) * np.sin(2.0 * math.pi * X)
-            + float(rng.uniform(-bc_amp, bc_amp)) * np.cos(3.0 * math.pi * Y)
-        )
+        bc = float(rng.uniform(-bc_amp, bc_amp)) * np.sin(2.0 * math.pi * X) + float(
+            rng.uniform(-bc_amp, bc_amp)
+        ) * np.cos(3.0 * math.pi * Y)
 
     elif regime_norm == "far_ood":
         base_contrast = float(rng.uniform(2.0, 6.0))

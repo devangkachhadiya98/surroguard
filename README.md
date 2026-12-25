@@ -1,5 +1,7 @@
 # SurroGuard
 
+[![CI](https://github.com/devangkachhadiya98/surroguard/actions/workflows/ci.yml/badge.svg)](https://github.com/devangkachhadiya98/surroguard/actions/workflows/ci.yml)
+
 **Risk-Gated Neural Surrogate Serving with Automatic Numerical Solver Fallback**
 
 SurroGuard is an ML systems platform for serving trained neural PDE surrogates via ONNX Runtime, verifying every inference prediction *without ground truth* using a **Zero-Label Physics Residual + Ensemble Uncertainty + Split Conformal Gate**, and automatically falling back to an exact sparse numerical solver (`scipy.sparse.linalg.spsolve`) whenever the calibrated upper error bound exceeds a user-specified tolerance $\varepsilon_{\text{tol}}$. Every fallback event is persisted to an **OOD Capture Queue** in SQLite for downstream active retraining.
@@ -47,24 +49,35 @@ Core subsystems are decoupled behind Python `Protocol` interfaces in [protocols.
 
 ## Reproducible Quickstart
 
-### 1. Local Setup & Pipeline Execution (Python 3.12)
-```powershell
-py -3.12 -m venv .venv --system-site-packages
-.venv\Scripts\python.exe -m pip install "numpy<2" onnx onnxruntime fastapi "uvicorn[standard]" streamlit plotly pytest ruff prometheus-client python-multipart setuptools wheel
-.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps -e .
+### 1. Local Setup & Pipeline Execution (Python 3.10+ / 3.12)
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Linux / macOS:      source .venv/bin/activate
+
+python -m pip install --upgrade pip
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
 
 # 1. Verify exact solver convergence (MMS) & generate deterministic datasets
-.venv\Scripts\python.exe scripts\verify_solver.py
-.venv\Scripts\python.exe scripts\generate_data.py
+python scripts/verify_solver.py
+python scripts/generate_data.py
 
 # 2. Train 3-seed U-Net ensemble, export ONNX, and verify FP32 parity
-.venv\Scripts\python.exe scripts\train_surrogate.py
+python scripts/train_surrogate.py
 
 # 3. Fit risk proxy (val) & calibrate split conformal gate (cal)
-.venv\Scripts\python.exe scripts\calibrate_gate.py
+python scripts/calibrate_gate.py
 
 # 4. Run 6-policy ablation benchmark & regenerate figures
-.venv\Scripts\python.exe scripts\run_benchmarks.py
+python scripts/run_benchmarks.py
+```
+*(For NVIDIA GPU training, install the CUDA-enabled PyTorch wheel from pytorch.org before running `pip install -e ".[dev]"`. On Windows without activating the venv, prefix commands with `.venv\Scripts\python.exe`.)*
+
+#### Optional: PDEBench 2D Darcy Flow (10k Dataset)
+An optional script downloads and prepares 10,000 samples (real PDEBench `beta=1.0` ID splits plus exact-solver Near-OOD/Far-OOD stress splits) configured via `configs/darcy_pdebench_10k.toml`:
+```bash
+python -m pip install -e ".[pdebench]"
+python scripts/download_pdebench_darcy.py
 ```
 
 ### 2. Serve API & Interactive Cockpit
@@ -93,13 +106,13 @@ docker compose up --build
 
 ## API Endpoints
 
-- `POST /api/v1/predict` — Single risk-gated prediction (parametric or raw matrix payload)
-- `POST /api/v1/predict/batch` — Bounded batch inference (max 32 items)
-- `GET /api/v1/requests` & `GET /api/v1/requests/{request_id}` (alias `/api/v1/jobs/{request_id}`) — Audit history & field payloads
-- `GET /api/v1/ood-queue` — Captured fallback queue (`PENDING` / `CONSUMED` / `ARCHIVED`)
-- `GET /api/v1/benchmarks` — Frozen offline ablation report
-- `GET /api/v1/models` — Active model, ONNX SHA-256, and conformal calibration metadata
-- `GET /health`, `GET /ready`, `GET /metrics` — Liveness, artifact-verified readiness (HTTP 503 if missing/corrupt), and Prometheus telemetry
+- `POST /api/v1/predict`: Single risk-gated prediction (parametric or raw matrix payload)
+- `POST /api/v1/predict/batch`: Bounded batch inference (max 32 items)
+- `GET /api/v1/requests` & `GET /api/v1/requests/{request_id}` (alias `/api/v1/jobs/{request_id}`): Audit history & field payloads
+- `GET /api/v1/ood-queue`: Captured fallback queue (`PENDING` / `CONSUMED` / `ARCHIVED`)
+- `GET /api/v1/benchmarks`: Frozen offline ablation report
+- `GET /api/v1/models`: Active model, ONNX SHA-256, and conformal calibration metadata
+- `GET /health`, `GET /ready`, `GET /metrics`: Liveness, artifact-verified readiness (HTTP 503 if missing/corrupt), and Prometheus telemetry
 
 ---
 
