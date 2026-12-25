@@ -164,7 +164,7 @@ def create_app(
 
     app = FastAPI(
         title="SurroGuard API",
-        version="0.1.0",
+        version="0.2.0",
         description="Risk-Gated Neural Surrogate Serving with Automatic Numerical Solver Fallback",
         lifespan=lifespan,
     )

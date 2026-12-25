@@ -255,13 +255,14 @@ def get_ood_queue(
 @router.get("/api/v1/benchmarks")
 def get_benchmarks(request: Request) -> dict[str, Any]:
     reports_dir = Path(request.app.state.reports_dir)
-    bench_file = reports_dir / "benchmarks_v01.json"
-    if not bench_file.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Benchmark report not generated yet. Run scripts/run_benchmarks.py.",
-        )
-    return json.loads(bench_file.read_text(encoding="utf-8"))
+    for fname in ("benchmarks_v02.json", "benchmarks_v01.json"):
+        bench_file = reports_dir / fname
+        if bench_file.is_file():
+            return json.loads(bench_file.read_text(encoding="utf-8"))
+    raise HTTPException(
+        status_code=404,
+        detail="Benchmark report not generated yet. Run scripts/run_benchmarks.py.",
+    )
 
 
 @router.get("/api/v1/models")

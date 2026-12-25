@@ -79,3 +79,18 @@ def test_risk_proxy_serialization_roundtrip() -> None:
     np.testing.assert_allclose(
         proxy.predict_sigma_batch(X), restored.predict_sigma_batch(X), rtol=1e-12
     )
+
+
+def test_risk_proxy_enforces_non_negative_monotone_weights() -> None:
+    rng = np.random.default_rng(42)
+    X = rng.normal(size=(80, 4))
+    # Intentionally inject negative correlation on features 0 and 1
+    y = np.exp(-0.8 * X[:, 0] - 0.5 * X[:, 1] + 0.4 * X[:, 2] - 2.0)
+    proxy = LogLinearRiskProxy(feature_indices=(0, 1, 2, 3), ridge_alpha=1.0).fit(X, y)
+
+    assert proxy.coef_ is not None
+    assert np.all(proxy.coef_ >= 0.0)
+
+    base = np.zeros(4, dtype=np.float64)
+    higher = np.array([2.0, 2.0, 2.0, 2.0], dtype=np.float64)
+    assert proxy.predict_sigma(higher) >= proxy.predict_sigma(base)

@@ -2,24 +2,24 @@
   "gate_calibration_path": "artifacts/models/gate_calibration.json",
   "default_alpha": 0.05,
   "metadata": {
-    "model_version": "darcy-unet-ens3-v0.1",
-    "train_ids_sha256": "1dc74baabd258435b3710dc3ac289c32703fd4dcf41a32f57c164a038a439bd6",
-    "val_ids_sha256": "ace3c998096e6883660256660fed2b5c34664a4ab5d186abab07af429d86ae3c",
-    "cal_ids_sha256": "133749a22055e55b4179028f9f977ddbddd00e9bd028046ecab57aad46c05a6e",
-    "val_rel_l2_mean": 0.03767343785056696,
-    "cal_rel_l2_mean": 0.037576575882326026,
-    "n_val": 250,
-    "n_cal": 300,
+    "model_version": "darcy-unet-ens3-v0.2",
+    "train_ids_sha256": "e7a05e28a6cce564e527bf86b4e9a53837db6a678c38b6ae34c63d1e562598fb",
+    "val_ids_sha256": "31d2b840f1a87e8eb3e86e13cc188337ab0038eb24b7b5812d40afc8fc2a11a2",
+    "cal_ids_sha256": "0810b3dbdc3338ea8b2cc963bc4787a4142f5ab146806a1a600984cd21f881fa",
+    "val_rel_l2_mean": 0.01927337752739516,
+    "cal_rel_l2_mean": 0.01912228893768056,
+    "n_val": 300,
+    "n_cal": 400,
     "default_quantiles": {
-      "surroguard": 2.1887781369088595,
-      "residual_only": 2.543126766534639,
-      "uq_only": 2.6041592268496685
+      "surroguard": 1.95513738999525,
+      "residual_only": 2.0767212483149757,
+      "uq_only": 2.109961115216794
     }
   },
   "surroguard_proxy_coef": [
-    -0.08258419555182682,
-    -0.10652564969602549,
-    0.12898238576952323,
-    0.1509718246677516
+    0.1984364213590471,
+    0.0,
+    0.25497379280625865,
+    0.1293532695993769
   ]
 }

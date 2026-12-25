@@ -68,6 +68,7 @@ class ResidualReport:
     bc_residual: float
     residual_map: np.ndarray
     eval_time_ms: float
+    preconditioned_residual: float = 0.0
 
 
 @dataclass

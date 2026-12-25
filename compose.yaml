@@ -7,7 +7,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - SURROGUARD_CONFIG=/app/configs/darcy_v01.toml
+      - SURROGUARD_CONFIG=/app/configs/darcy_v02.toml
       - SURROGUARD_ONNX_PATH=/app/artifacts/models/surroguard_ensemble.onnx
       - SURROGUARD_CALIBRATION_PATH=/app/artifacts/models/gate_calibration.json
       - SURROGUARD_DB_PATH=/app/data/surroguard.db

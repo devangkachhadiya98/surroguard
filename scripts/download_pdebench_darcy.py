@@ -1,4 +1,11 @@
-"""Download PDEBench 2D Darcy Flow (beta=1.0, 10k samples) and prepare SurroGuard splits."""
+"""Download PDEBench 2D Darcy Flow (beta=1.0) K fields and solve consistent SurroGuard splits.
+
+PDEBench stores cell-centered finite-volume solutions with zero Dirichlet ghost cells,
+whereas SurroGuard's residual gate and fallback solver use a node-centered 5-point
+harmonic finite-volume stencil on [0, 1]^2. To guarantee zero discretization mismatch
+at inference time, this script downloads real PDEBench conductivity fields K(x, y)
+and computes exact matching ground-truth solutions with DarcySparseSolver.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +21,7 @@ import numpy as np
 import pyarrow.parquet as pq
 
 from surroguard.core.config import load_config, resolve_repo_root
+from surroguard.core.types import PhysicsInput
 from surroguard.data.dataset import DarcyDataset, assert_disjoint_splits
 from surroguard.data.generator import sample_parametric_input
 from surroguard.physics.darcy_heat_2d import DarcySparseSolver
@@ -25,7 +33,6 @@ PARQUET_FILES = (
     "train-00002-of-00003.parquet",
 )
 COL_K = "Base_2_2/Zone/CellData/diffusion_coefficient"
-COL_U = "Base_2_2/Zone/CellData/flow"
 
 
 def _sha256_file(path: Path) -> str:
@@ -111,41 +118,61 @@ def _downsample_2x2(arr_2d: np.ndarray, target_size: int) -> np.ndarray:
     )
 
 
-def _load_pdebench_arrays(
-    shard_paths: list[Path], target_grid: int
-) -> tuple[np.ndarray, np.ndarray]:
+def _load_pdebench_conductivities(shard_paths: list[Path], target_grid: int) -> np.ndarray:
     k_chunks: list[np.ndarray] = []
-    u_chunks: list[np.ndarray] = []
 
     for path in shard_paths:
-        table = pq.read_table(path, columns=[COL_K, COL_U])
+        table = pq.read_table(path, columns=[COL_K])
         k_list = table[COL_K].to_pylist()
-        u_list = table[COL_U].to_pylist()
         k_flat = np.asarray(k_list, dtype=np.float64)
-        u_flat = np.asarray(u_list, dtype=np.float64)
 
         n_rows, n_cells = k_flat.shape
         src_n = int(round(math.sqrt(n_cells)))
-        if src_n * src_n != n_cells or u_flat.shape != (n_rows, n_cells):
-            raise ValueError(
-                f"Unexpected cell shape in {path.name}: K={k_flat.shape}, u={u_flat.shape}"
-            )
+        if src_n * src_n != n_cells:
+            raise ValueError(f"Unexpected cell shape in {path.name}: K={k_flat.shape}")
         k_2d = k_flat.reshape(n_rows, src_n, src_n)
-        u_2d = u_flat.reshape(n_rows, src_n, src_n)
 
         k_ds = _downsample_2x2(k_2d, target_grid)
-        u_ds = _downsample_2x2(u_2d, target_grid)
-        if np.any(k_ds <= 0.0) or not (np.all(np.isfinite(k_ds)) and np.all(np.isfinite(u_ds))):
+        if np.any(k_ds <= 0.0) or not np.all(np.isfinite(k_ds)):
             raise ValueError(f"Invalid K<=0 or non-finite values detected in {path.name}.")
 
         k_chunks.append(k_ds)
-        u_chunks.append(u_ds)
         print(
-            f"[parsed] {path.name}: {n_rows} samples "
+            f"[parsed] {path.name}: {n_rows} K fields "
             f"({src_n}x{src_n} -> {target_grid}x{target_grid})"
         )
 
-    return np.concatenate(k_chunks, axis=0), np.concatenate(u_chunks, axis=0)
+    return np.concatenate(k_chunks, axis=0)
+
+
+def _solve_consistent_fields(
+    K_arr: np.ndarray,
+    f_arr: np.ndarray,
+    bc_arr: np.ndarray,
+    sample_ids: list[str],
+    regime: str,
+    solver: DarcySparseSolver,
+) -> tuple[np.ndarray, np.ndarray, float]:
+    """Compute exact DarcySparseSolver solutions for consistent gate/solver physics."""
+    count, n, _ = K_arr.shape
+    u_arr = np.empty((count, n, n), dtype=np.float64)
+    ms_arr = np.empty(count, dtype=np.float64)
+    res_arr = np.empty(count, dtype=np.float64)
+    for idx in range(count):
+        inp = PhysicsInput(
+            K=K_arr[idx],
+            f=f_arr[idx],
+            bc_values=bc_arr[idx],
+            sample_id=sample_ids[idx],
+            regime=regime,
+        )
+        sol = solver.solve(inp)
+        if not sol.converged:
+            raise RuntimeError(f"Solver failed on {sample_ids[idx]}: res={sol.residual_norm}")
+        u_arr[idx] = sol.field
+        ms_arr[idx] = sol.solve_time_ms
+        res_arr[idx] = sol.residual_norm
+    return u_arr, ms_arr, float(np.max(res_arr))
 
 
 def _save_split_npz(
@@ -195,7 +222,7 @@ def main() -> int:
     data_dir.mkdir(parents=True, exist_ok=True)
 
     shard_paths = _download_parquet_shards(ext_dir)
-    K_all, u_all = _load_pdebench_arrays(shard_paths, target_grid=grid_size)
+    K_all = _load_pdebench_conductivities(shard_paths, target_grid=grid_size)
     raw_pb = int(K_all.shape[0])
 
     # Deduplicate identical conductivity fields K so train/val/cal/test_id stay strictly disjoint
@@ -207,7 +234,6 @@ def main() -> int:
             seen_k.add(hk)
             keep_idx.append(i)
     K_all = K_all[keep_idx]
-    u_all = u_all[keep_idx]
     total_pb = int(K_all.shape[0])
     print(f"[dedup] raw={raw_pb}, unique_K={total_pb}, removed_dups={raw_pb - total_pb}")
 
@@ -218,9 +244,10 @@ def main() -> int:
     rng = np.random.default_rng(cfg.experiment.seed)
     perm = rng.permutation(total_pb)
     K_all = K_all[perm]
-    u_all = u_all[perm]
 
-    # PDEBench 2D Darcy Flow beta=1.0 uses uniform forcing f=1.0 and zero Dirichlet BCs
+    # PDEBench 2D Darcy Flow beta=1.0 uses uniform forcing f=1.0 and zero Dirichlet BCs.
+    # Re-solve with DarcySparseSolver so labels match the gate and fallback discretization.
+    solver = DarcySparseSolver()
     f_ones = np.ones((needed_id, grid_size, grid_size), dtype=np.float64)
     bc_zeros = np.zeros((needed_id, grid_size, grid_size), dtype=np.float64)
 
@@ -235,6 +262,14 @@ def main() -> int:
         sl = slice(cursor, cursor + count)
         cursor += count
         sids = [f"pdebench_{split_name}_{i:05d}" for i in range(count)]
+        u_arr, ms_arr, res_max = _solve_consistent_fields(
+            K_arr=K_all[sl],
+            f_arr=f_ones[sl],
+            bc_arr=bc_zeros[sl],
+            sample_ids=sids,
+            regime="id",
+            solver=solver,
+        )
         manifest_splits[split_name] = _save_split_npz(
             out_path=data_dir / f"{split_name}.npz",
             sample_ids=sids,
@@ -242,15 +277,16 @@ def main() -> int:
             K_arr=K_all[sl],
             f_arr=f_ones[sl],
             bc_arr=bc_zeros[sl],
-            u_arr=u_all[sl],
-            solve_ms_arr=np.zeros(count, dtype=np.float64),
-            solver_res_max=0.0,
+            u_arr=u_arr,
+            solve_ms_arr=ms_arr,
+            solver_res_max=res_max,
             root=root,
         )
-        print(f"[saved] {split_name}.npz ({count} real PDEBench samples)")
+        print(
+            f"[saved] {split_name}.npz ({count} PDEBench K fields, re-solved max_res={res_max:.2e})"
+        )
 
     # Generate Near-OOD and Far-OOD stress splits with exact SciPy solver (total = 10,000)
-    solver = DarcySparseSolver()
     master_ss = np.random.SeedSequence(cfg.experiment.seed + 777)
     ood_seeds = master_ss.spawn(2)
     for (split_name, regime, count), seed_seq in zip(
@@ -307,6 +343,7 @@ def main() -> int:
     manifest = {
         "experiment": cfg.experiment.name,
         "source": "Nionio/PDEBench_2D_DarcyFlow_beta1.0 (CC-BY-4.0, doi:10.18419/darus-2986)",
+        "discretization": "DarcySparseSolver 5-pt harmonic FVM on real PDEBench K fields",
         "seed": cfg.experiment.seed,
         "grid_size": grid_size,
         "raw_pdebench_samples": raw_pb,

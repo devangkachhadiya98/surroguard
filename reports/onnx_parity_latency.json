@@ -2,9 +2,9 @@
   "parity": {
     "batch_checked": 32,
     "mean_max_abs_diff": 3.5762786865234375e-07,
-    "mean_avg_abs_diff": 3.894082212241301e-08,
-    "std_max_abs_diff": 3.417953848838806e-07,
-    "std_avg_abs_diff": 3.375963331109233e-08,
+    "mean_avg_abs_diff": 3.2032545504989685e-08,
+    "std_max_abs_diff": 3.6926940083503723e-07,
+    "std_avg_abs_diff": 3.087042088623093e-08,
     "parity_passed_1e4": true
   },
   "latency_cpu": {
@@ -17,26 +17,26 @@
       "bench_runs": 50
     },
     "pytorch_cpu_b1": {
-      "mean_ms": 26.729,
-      "p50_ms": 22.21,
-      "p95_ms": 48.975
+      "mean_ms": 29.746,
+      "p50_ms": 27.751,
+      "p95_ms": 45.369
     },
     "onnx_cpu_b1": {
-      "mean_ms": 11.722,
-      "p50_ms": 11.441,
-      "p95_ms": 15.505
+      "mean_ms": 13.68,
+      "p50_ms": 13.214,
+      "p95_ms": 16.985
     },
     "onnx_cpu_b16_total": {
-      "mean_ms": 128.708,
-      "p50_ms": 126.401,
-      "p95_ms": 148.377
+      "mean_ms": 140.117,
+      "p50_ms": 139.48,
+      "p95_ms": 153.908
     },
-    "onnx_cpu_b16_per_item_ms": 8.044,
+    "onnx_cpu_b16_per_item_ms": 8.757,
     "scipy_spsolve_b1": {
-      "mean_ms": 10.935,
-      "p50_ms": 10.501,
-      "p95_ms": 14.016
+      "mean_ms": 14.046,
+      "p50_ms": 13.966,
+      "p95_ms": 14.807
     }
   },
-  "onnx_size_mb": 5.694
+  "onnx_size_mb": 5.696
 }

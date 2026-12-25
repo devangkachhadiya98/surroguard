@@ -114,3 +114,14 @@ Chronological log of verified environment checks, commands executed, and measure
   - `.venv\Scripts\ruff.exe check .`: **All checks passed!** (0 errors)
   - `.venv\Scripts\pytest.exe -v`: **13 passed in 9.48s** (9 unit tests + 4 integration tests)
   - `.venv\Scripts\python.exe scripts\verify_solver.py`: **PASSED** (orders `2.0007` and `2.0002`, residuals $\le 5.29 \times 10^{-13}$)
+
+---
+
+## 8. v0.2.0 Upgrade: Monotone Risk Proxy, Hard Dirichlet BCs & Scaling Benchmark (2026-12-25)
+
+- **Audit Fixes:** Identified and resolved negative unconstrained Ridge weights (`-0.0826`, `-0.1065`) on raw `r_pde`/`r_bc`, cell-centered vs. node-centered discretization mismatch in `scripts/download_pdebench_darcy.py`, and legend overlap in `conformal_coverage_by_regime.png`.
+- **Gate Upgrade:** Added Jacobi-preconditioned residual `r_jac = ||D^-1(A u_hat - b)||_2 / (||u_hat||_2 + 1e-8)`, scale-normalized `uq_rel`, and `Ridge(alpha=1.0, positive=True)`. Overall Spearman correlation with true error rose from `0.8189` to **`0.9563`** (`0.7372` ID, `0.9597` Far-OOD). Fitted coefficients: **`[0.1984, 0.0, 0.2550, 0.1294]`** (all non-negative).
+- **Model & Dataset (`configs/darcy_v02.toml`):** Added in-graph hard Dirichlet BC enforcement in `UNet2D.forward`, expanded splits (`2,400` train / `300` val / `400` cal), trained 70 epochs/member on RTX 3050 Ti (`510.77 s`). Ensemble `val` relative $L_2$ dropped from `0.0377` -> **`0.0193`** (median **`0.0148`**). ONNX FP32 parity: `3.576e-07` (`5.696 MB`).
+- **Ablation & Scaling (`reports/benchmarks_v02.json`):** ID `eps_tol=0.05` fallback dropped from `93.3%` -> **`15.0%`** (`96.0%` coverage, `0.67%` SLA vio); Far-OOD & Near-OOD hit **`0.00%` SLA violation** across all tolerances (`0.02, 0.05, 0.10`). At `256x256`: `spsolve = 560.46 ms`, `ONNX CPU = 140.63 ms (3.99x)`, `PyTorch GPU = 34.58 ms (16.21x)`.
+- **PDEBench 5-Sample Sanity Check:** Re-solving real PDEBench `K` fields with `DarcySparseSolver` yielded `max_res = 3.28e-13` (vs median `0.84` prior mismatch).
+- **Tests:** Expanded to **15 passing tests** (10 unit + 5 integration, including monotone weight enforcement, `preconditioned_residual` checks, and exported ONNX hard-BC verification).

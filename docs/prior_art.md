@@ -12,7 +12,7 @@ SurroGuard sits at the intersection of scientific ML surrogates, physics-informe
 
 3. **Deep Ensembles & Uncertainty-Only Gating:**
    - Epistemic variance from deep ensembles correlates with OOD shift, yet uncalibrated UQ thresholds lack an explicit mapping to engineering error tolerances ($\varepsilon_{\text{tol}}$).
-   - In our `test_id` ablation at $\varepsilon_{\text{tol}} = 0.10$, `uq_only` required `16.33%` solver fallbacks (`2x` more) to achieve the same `3.00%` SLA violation rate that `surroguard` achieved at `8.33%` fallback.
+   - In our v0.2 `test_id` ablation at $\varepsilon_{\text{tol}} = 0.05$, `surroguard` achieves **`15.0%` fallback** (`0.67%` SLA violation) vs `17.3%` for `uq_only`. More strikingly, on `test_far_ood` at $\varepsilon_{\text{tol}} = 0.10$, `uq_only` silently fails **`99.00%`** of samples because hard-BC ensemble members agree on the wrong interior, while `surroguard` achieves **`0.00%`** SLA violation via the Jacobi-preconditioned residual `r_jac`.
 
 4. **Split Conformal Prediction & Risk Control:**
    - Standard split conformal prediction provides distribution-free finite-sample coverage under exchangeability. SurroGuard calibrates a multiplicative nonconformity score $S_i = e_i / (\hat{\sigma}(x_i) + \epsilon_0)$ over a zero-label risk proxy combining discrete PDE/BC residuals, ensemble UQ, and conductivity contrast.
