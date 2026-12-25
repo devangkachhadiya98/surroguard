@@ -232,3 +232,23 @@ def test_real_trained_artifacts_if_present(tmp_path: Path) -> None:
         # Check residual of exact fallback is near zero
         rep = DarcyHeat2DProblem(64).compute_residual(inp, exact)
         assert rep.pde_residual < 1e-10
+
+
+def test_onnx_hard_dirichlet_bc_enforcement(tmp_path: Path) -> None:
+    import onnxruntime as ort
+
+    grid_size = 16
+    members = [UNet2D(in_channels=6, base_channels=8) for _ in range(2)]
+    ens = EnsembleUNet(members).eval()
+    onnx_path = export_ensemble_to_onnx(ens, tmp_path / "hard_bc.onnx", grid_size=grid_size)
+
+    inp = sample_parametric_input("id", grid_size, np.random.default_rng(17), bc_gradient=1.5)
+    problem = DarcyHeat2DProblem(grid_size)
+    feats = problem.build_features(inp)[None, ...]
+
+    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    mean_np, _ = sess.run(None, {"inputs": feats.astype(np.float32)})
+    pred = mean_np[0, 0]
+    bc_mask = feats[0, 2] > 0.5
+    max_bc_err = float(np.max(np.abs(pred[bc_mask] - inp.bc_values[bc_mask])))
+    assert max_bc_err < 1e-5

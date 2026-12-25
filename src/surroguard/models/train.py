@@ -110,11 +110,11 @@ def _train_single_member(
             y = y.to(device)
             optimizer.zero_grad(set_to_none=True)
 
-            u_norm_pred = model.forward_normalized(x)
+            u_phys_pred = model(x)
+            u_norm_pred = (u_phys_pred - model.out_mean) / model.out_std
             y_norm = (y - model.out_mean) / model.out_std
             mse_norm = nn.functional.mse_loss(u_norm_pred, y_norm)
 
-            u_phys_pred = u_norm_pred * model.out_std + model.out_mean
             rel_l2 = torch.mean(_relative_l2_batch(u_phys_pred, y))
             pde_res = differentiable_pde_residual_loss(u_phys_pred, x)
 

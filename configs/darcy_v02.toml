@@ -1,0 +1,42 @@
+[experiment]
+name = "darcy_v02"
+seed = 20260101
+grid_size = 64
+
+[dataset]
+train = 2400
+val = 300
+cal = 400
+test_id = 300
+test_near_ood = 200
+test_far_ood = 200
+data_dir = "artifacts/data"
+
+[model]
+base_channels = 16
+ensemble_size = 3
+epochs = 70
+batch_size = 32
+lr = 0.002
+weight_decay = 0.0001
+lambda_pde = 0.0005
+lambda_rel_l2 = 1.0
+model_dir = "artifacts/models"
+model_version = "darcy-unet-ens3-v0.2"
+
+[gate]
+alpha = 0.05
+ridge_alpha = 1.0
+eps_0 = 1e-6
+default_tolerance_eps = 0.05
+
+[benchmark]
+tolerances = [0.02, 0.05, 0.10]
+warmup_runs = 10
+random_seeds = [11, 22, 33]
+reports_dir = "reports"
+
+[service]
+db_path = "artifacts/surroguard.db"
+max_batch_size = 32
+fallback_workers = 4

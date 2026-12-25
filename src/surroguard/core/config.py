@@ -10,16 +10,16 @@ import tomllib
 
 @dataclass(frozen=True)
 class ExperimentConfig:
-    name: str = "darcy_v01"
+    name: str = "darcy_v02"
     seed: int = 20260101
     grid_size: int = 64
 
 
 @dataclass(frozen=True)
 class DatasetConfig:
-    train: int = 1200
-    val: int = 250
-    cal: int = 300
+    train: int = 2400
+    val: int = 300
+    cal: int = 400
     test_id: int = 300
     test_near_ood: int = 200
     test_far_ood: int = 200
@@ -30,14 +30,14 @@ class DatasetConfig:
 class ModelConfig:
     base_channels: int = 16
     ensemble_size: int = 3
-    epochs: int = 60
+    epochs: int = 70
     batch_size: int = 32
-    lr: float = 0.0015
+    lr: float = 0.002
     weight_decay: float = 0.0001
-    lambda_pde: float = 0.001
-    lambda_rel_l2: float = 0.25
+    lambda_pde: float = 0.0005
+    lambda_rel_l2: float = 1.0
     model_dir: str = "artifacts/models"
-    model_version: str = "darcy-unet-ens3-v0.1"
+    model_version: str = "darcy-unet-ens3-v0.2"
 
 
 @dataclass(frozen=True)
@@ -107,7 +107,7 @@ def resolve_repo_root() -> Path:
 
 
 def load_config(path: str | Path | None = None) -> SurroGuardConfig:
-    """Load SurroGuardConfig from a TOML path or default configs/darcy_v01.toml."""
+    """Load SurroGuardConfig from a TOML path or default configs/darcy_v02.toml."""
     if path is None:
-        path = resolve_repo_root() / "configs" / "darcy_v01.toml"
+        path = resolve_repo_root() / "configs" / "darcy_v02.toml"
     return SurroGuardConfig.from_toml(path)

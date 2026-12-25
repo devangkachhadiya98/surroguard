@@ -84,8 +84,11 @@ class UNet2D(nn.Module):
         return self.head(d1)
 
     def forward(self, x_raw: torch.Tensor) -> torch.Tensor:
-        """Predict physical field u_hat from raw 6-channel inputs."""
-        return self.forward_normalized(x_raw) * self.out_std + self.out_mean
+        """Predict physical field u_hat with exact hard Dirichlet boundary enforcement."""
+        u_raw = self.forward_normalized(x_raw) * self.out_std + self.out_mean
+        bc_mask = x_raw[:, 2:3]
+        bc_vals = x_raw[:, 3:4]
+        return bc_mask * bc_vals + (1.0 - bc_mask) * u_raw
 
 
 class EnsembleUNet(nn.Module):
