@@ -7,17 +7,22 @@ Risk-gated neural PDE surrogate serving with monotone physics verification and a
 [![Stack](https://img.shields.io/badge/Python_3.10%2B-PyTorch_%C2%B7_ONNX-1e293b?style=flat-square)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT-0f766e?style=flat-square)](LICENSE)
 
-[Results](#measured-results) · [Architecture](#architecture) · [Quickstart](#quickstart) · [API](#api) · [Docs](#documentation)
+[The Story](#the-story--why-it-exists) · [Why SurroGuard](#why-surroguard-over-uncertainty-only-surrogates) · [Results](#measured-results) · [Architecture](#architecture) · [Quickstart](#quickstart) · [API](#api)
 
 ![SurroGuard Streamlit Cockpit](reports/figures/streamlit_cockpit.png)
 
-## Overview
+## The Story & Why It Exists
 
-Neural PDE surrogates can fail silently when deployed on unseen geometries or high-contrast materials. SurroGuard wraps an ONNX surrogate with a zero-label verification layer before returning any field:
+Neural surrogates for PDEs are impressively fast, right up until they encounter an unseen geometry or high-contrast material and quietly hand back a smooth, plausible-looking, completely wrong field. In computational mechanics and engineering simulation, silent error is far worse than being slow.
 
-- **Monotone conformal risk gate:** Combines a Jacobi-preconditioned discrete residual (`r_jac`), raw PDE residual (`r_pde`), scale-normalized ensemble uncertainty (`uq_rel`), and conductivity contrast via `Ridge(positive=True)` so higher physics violation or uncertainty never lowers the error bound.
-- **Hard-BC surrogate with exact fallback:** Serves a 3-seed U-Net ensemble (`darcy-unet-ens3-v0.2`, exact Dirichlet boundaries enforced in-graph) and routes high-risk requests to `scipy.sparse.linalg.spsolve` whenever the calibrated upper bound exceeds tolerance $\varepsilon_{\text{tol}}$.
-- **Production serving & observability:** Exposes a protocol-decoupled FastAPI service, SQLite WAL audit log, `PENDING` OOD capture queue for retraining, Prometheus `/metrics`, and an HTTP-isolated Streamlit cockpit.
+SurroGuard started as a personal research prototype to wrap a fast surrogate with an actual *physics check* instead of blindly trusting model confidence. From that initial idea, it evolved into a complete, reproducible serving and evaluation pipeline: a 3-seed Hard-BC U-Net ensemble exported to ONNX, a Jacobi-preconditioned `float64` residual gate calibrated with monotone conformal bounds, an exact `spsolve` fallback, an OOD capture queue for future retraining, Prometheus observability, and a live Streamlit cockpit. It continues to evolve as a testbed for trustworthy scientific AI.
+
+## Why SurroGuard Over Uncertainty-Only Surrogates
+
+- **Catches silent failures when ensembles agree on the wrong answer:** Pure ensemble-variance gates (`uq_only`) hit **99.0% silent SLA violations** on Far-OOD shift at $\varepsilon_{\text{tol}} = 0.10$. SurroGuard combines physics residuals (`r_jac`, `r_pde`), scale-normalized uncertainty (`uq_rel`), and contrast into a monotone gate that achieves **0.00% Far-OOD SLA violations** across all tested tolerances.
+- **Monotone calibration prevents unsafe shortcuts:** Fitting the error-bound model with `Ridge(positive=True)` guarantees higher physics violation or higher uncertainty can *never* lower the predicted error bound.
+- **Hard boundary conditions & real speedup:** Enforcing exact Dirichlet BCs inside the network cut ensemble `val` Rel $L_2$ from `0.0377` to `0.0193`, cutting ID fallback (`tol=0.05`) from **`93.3%` down to `15.0%`** while delivering **`16.21x` GPU** and **`3.99x` CPU** speedup at `256x256`.
+- **Production-ready guardrails, not just a notebook:** Protocol-decoupled FastAPI service, SQLite WAL audit log, automatic OOD sample queueing, Prometheus `/metrics`, and an HTTP-isolated UI.
 
 ## Measured Results
 
@@ -51,20 +56,21 @@ All numbers below are measured directly from `v0.2.0` (`configs/darcy_v02.toml`,
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    UI["Streamlit UI (HTTP)"] --> API["FastAPI + Prometheus"]
-    API --> ONNX["OnnxRunner (Hard-BC Ensemble)"]
-    ONNX --> Res["DarcyHeat2D Residual (float64)"]
-    Res --> Gate["Monotone SplitConformalGate"]
-    Gate -->|"U <= eps"| Fast["FAST_PATH"]
-    Gate -->|"U > eps"| Solver["DarcySparseSolver (spsolve)"]
-    Solver --> Exact["FALLBACK_PATH + OOD Queue"]
-    Fast --> DB["SQLite Audit Log"]
-    Exact --> DB
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg" />
+  <img alt="SurroGuard risk-gated neural PDE serving pipeline" src="docs/assets/architecture-light.svg" />
+</picture>
 
-Subsystems are decoupled behind `@runtime_checkable` Python `Protocol` interfaces in [protocols.py](src/surroguard/core/protocols.py) so solvers, surrogates, dispatchers, and storage backends can be swapped without modifying routing or API code. See [docs/architecture.md](docs/architecture.md).
+- **Swappable protocols:** Every component is decoupled behind `@runtime_checkable` Python `Protocol` interfaces in [protocols.py](src/surroguard/core/protocols.py), so solvers, surrogates, dispatchers, and storage can be swapped without changing routing or API code.
+- **Exact `float64` verification:** ONNX runs fast in FP32, then residuals are checked strictly in `float64` against the exact discrete PDE operator before choosing `FAST_PATH` or `FALLBACK_PATH`.
+- **Continuous feedback loop:** Every fallback automatically records the input into a `PENDING` SQLite OOD queue ready for active retraining. See [docs/architecture.md](docs/architecture.md).
+
+## Where It's Heading
+
+- Extending the exact same risk-gate contract beyond 2D Darcy flow to transient heat conduction and linear elasticity PDEs.
+- Closed-loop active retraining workflows consuming queued `PENDING` OOD fallback samples automatically.
+- Exploring Fourier Neural Operator (FNO) and resolution-invariant backbones alongside the Hard-BC U-Net ensemble.
 
 ## Quickstart
 
