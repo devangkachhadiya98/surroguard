@@ -11,7 +11,7 @@ requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Devang Kachhadiya" }]
 dependencies = [
-    "numpy>=1.26,<2",
+    "numpy>=1.26,<3",
     "scipy>=1.11",
     "scikit-learn>=1.4",
     "torch>=2.2",
